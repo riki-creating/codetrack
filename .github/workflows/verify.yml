@@ -23,3 +23,8 @@ jobs:
         run: mvn -B --no-transfer-progress clean verify
       - name: Check dashboard JavaScript
         run: node --check src/main/resources/static/app.js
+      - name: Test the edge deployment
+        run: |
+          node --test worker/feeds.test.js
+          bash scripts/build.sh
+          node scripts/validate-artifact.mjs

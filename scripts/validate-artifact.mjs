@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const projectRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const workerPath = resolve(projectRoot, 'dist/server/index.js');
+const manifestPath = resolve(projectRoot, 'dist/.openai/hosting.json');
+
+const [source, manifest] = await Promise.all([
+  readFile(workerPath, 'utf8'),
+  readFile(manifestPath, 'utf8'),
+]);
+JSON.parse(manifest);
+
+// A data URL forces ESM parsing even though the generated output has no package.json.
+const moduleUrl = `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
+const workerModule = await import(moduleUrl);
+assert.equal(
+  typeof workerModule.default?.fetch,
+  'function',
+  `${pathToFileURL(workerPath)} must export default.fetch`,
+);
+
+console.log('Artifact is valid ESM and exports default.fetch');
+
+const app = workerModule.default;
+const request = (path) => app.fetch(new Request('https://test.invalid' + path));
+assert.ok((await (await request('/')).text()).includes('CodeTrack'));
+assert.equal((await request('/missing')).status, 404);
+assert.equal((await request('/api/health')).status, 200);
+
+// Simulate a network outage after a successful scheduled Java export.
+const original = globalThis.fetch;
+const start = Date.now() + 36e5;
+const recovery = {
+  contests: [
+    {
+      id: 'Codeforces:987',
+      title: 'Winter Classic',
+      start,
+      end: start + 36e5,
+      url: 'https://invalid.example',
+    },
+  ],
+  sources: { Codeforces: { updated: Date.now() + 1000, stale: true } },
+};
+try {
+  globalThis.fetch = async (url) => {
+    if (url.startsWith('https://raw.githubusercontent.com/')) return Response.json(recovery);
+    throw new Error('Simulated provider unavailable');
+  };
+  const response = await (await request('/api/contests?platform=codeforces&q=winter')).json();
+  assert.equal(response.contests.length, 1);
+  assert.equal(response.contests[0].url, 'https://codeforces.com/contest/987');
+  assert.equal(response.sources.Codeforces.stale, true);
+} finally {
+  globalThis.fetch = original;
+}
+console.log('Static assets, health, search and outage recovery verified');
