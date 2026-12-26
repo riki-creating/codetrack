@@ -1,3 +1,4 @@
+import { accountRoute } from './account.js';
 // The edge deployment serves the same assets and JSON contract as Spring Boot.
 // This copy of the feed adapters also lets it refresh when a Java snapshot is stale.
 const host = {
@@ -178,8 +179,17 @@ async function refresh() {
   return (memo = result);
 }
 export default {
-  async fetch(request) {
+  async fetch(request, env = {}) {
     const { pathname, searchParams } = new URL(request.url);
+    if (pathname === '/api/account' || pathname.startsWith('/api/account/')) {
+      return accountRoute(request, env, async () => {
+        if (!memo || expires <= Date.now())
+          await (pending ||= refresh().finally(() => {
+            pending = null;
+          }));
+        return memo.contests;
+      });
+    }
     if (!['GET', 'HEAD'].includes(request.method))
       return new Response(null, { status: 405, headers: { allow: 'GET, HEAD' } });
     if (pathname === '/api/health') return Response.json({ status: 'ok' });
@@ -208,7 +218,10 @@ export default {
         'Content-Type': asset.type,
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
-        'Cache-Control': asset.type.startsWith('text/') ? 'no-cache' : 'public, max-age=3600',
+        'Cache-Control':
+          asset.type.startsWith('text/') || asset.type.startsWith('application/json')
+            ? 'no-cache'
+            : 'public, max-age=3600',
       },
     });
   },

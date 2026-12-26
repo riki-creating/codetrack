@@ -16,5 +16,14 @@ for (const file of await readdir(root)) {
   if (!type) throw Error('Unknown asset: ' + file);
   files['/' + file] = { type, base64: (await readFile(root + file)).toString('base64') };
 }
-const source = await readFile('worker/index.js', 'utf8');
+const modules = ['src/main/resources/static/model.js', 'worker/account.js', 'worker/index.js'];
+const source = (
+  await Promise.all(
+    modules.map(async (path) => {
+      const code = await readFile(path, 'utf8');
+      // These three ESM files are joined for the single-file hosting runtime.
+      return code.replace(/^import\s*\{[^}]*\}\s*from\s*['"][^'"]*(?:model|account)\.js['"];?\s*/gm, '');
+    }),
+  )
+).join('\n');
 await writeFile('dist/server/index.js', 'const bundle=' + JSON.stringify(files) + ';\n' + source);

@@ -21,10 +21,15 @@ jobs:
           cache: maven
       - name: Run Spring MVC and feed tests
         run: mvn -B --no-transfer-progress clean verify
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - name: Check dashboard JavaScript
-        run: node --check src/main/resources/static/app.js
+        run: |
+          node --check src/main/resources/static/app.js
+          node --check src/main/resources/static/model.js
       - name: Test the edge deployment
         run: |
-          node --test worker/feeds.test.js
+          node --test worker/*.test.js
           bash scripts/build.sh
           node scripts/validate-artifact.mjs

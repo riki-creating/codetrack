@@ -857,10 +857,10 @@ dialog .actions {
 .logrow b {
   overflow-wrap: anywhere;
 }
-#practice .headline {
+#practicePage .headline {
   margin-top: 5px;
 }
-#practice .panel h3 {
+#practicePage .panel h3 {
   padding: 20px 22px;
   border-bottom: 1px solid var(--line);
 }

@@ -12,8 +12,30 @@ Find the next competitive programming contest, plan your week and keep track of 
 - Bookmark contests and open their official registration pages.
 - Download one event or a filtered calendar as an iCalendar file with an optional alert.
 - Log solved and unsolved problems. The practice tab suggests a topic based on the largest number of problems marked for review.
+- Build a [revision notebook](https://codetrack-riki.growninlet2048.chatgpt.site/#revision) with 20 competitive programming topics, direct problem links, searchable notes, platform filters and review status.
+- Sign in with ChatGPT on the hosted dashboard to sync your bookmarks, practice log and notebook.
 
-Bookmarks, practice entries, theme and time zone stay in the current browser. Import the downloaded `.ics` file into your calendar and enable notifications there. Imported events are snapshots. They do not receive later schedule changes.
+## Accounts and sync
+
+The public site works for guests. Guest entries stay on the current browser. After signing in, choose **Move to account** to transfer guest entries from that device. The app clears their local copies after a successful transfer. Only do this with your own data. Theme and time zone remain device preferences.
+
+Signed-in edits are saved individually. Open tabs refresh their account data on focus and periodically while visible. Use **My account → Sync now** to request a fresh copy. Conflicting edits to the same entry are rejected. Copy any unsaved note before reloading a conflicting entry.
+
+The deployed Worker uses the hosting gateway's ChatGPT identity and a private Cloudflare D1 binding named `DB`. The schema is in [drizzle](drizzle/0000_personal_data.sql). The gateway must authenticate requests and strip incoming identity headers. Never expose the Worker behind a proxy that trusts user-supplied identity headers. The standalone Spring Boot server and local preview support guest mode. They do not provide the hosting gateway or cloud sync.
+
+## Contest reminders
+
+Import the downloaded `.ics` file into your calendar and enable notifications there. Imported events are snapshots. They do not receive later schedule changes.
+
+### Email delivery setup
+
+The hosted site offers one-time email alerts when its operator connects a verified Resend sender. Until then, it keeps calendar reminders available and makes no outbound email requests.
+
+1. [Verify a sending domain](https://resend.com/domains) you control. Add the DNS records shown by Resend and wait for verification.
+2. Create a sending key restricted to the verified domain. Configure the production site with the secret `RESEND_API_KEY` and a `REMINDER_FROM` address on that domain. Keep both settings out of the public source. Redeploy to apply the environment change.
+3. Sign in, open the bell for an upcoming contest and schedule an email to your own account. Check delivery before relying on it. Review and cancel upcoming alerts under **My account**.
+
+The server reads the recipient from the authenticated session and the event details from the public schedule. It accepts alerts up to 30 days ahead and uses the provider's [scheduled delivery](https://resend.com/docs/dashboard/emails/schedule-email). Times are fixed. If a round moves, cancel and set the reminder again. Removing a bookmark does not cancel an email.
 
 ## Run with Java 21
 
@@ -52,13 +74,13 @@ Both filters work together. The response has a `contests` array and a `sources` 
 
 **Public deployment.** A GitHub Actions job runs the Java exporter every six hours and writes only public schedule data to the `contest-feed` branch. The live site runs a JavaScript Worker that serves the same UI and API contract. It uses the Java feed, refreshes older records directly from providers on demand, and falls back to the last available snapshot on failure. The Spring Boot server runs separately when you launch the JAR or Docker image.
 
-**Limits.** Availability depends on each provider's public endpoints. Check the official contest page before participating. Practice history is entered manually, and clearing site data erases saved entries. No account credentials or problem submissions are collected.
+**Limits.** Availability depends on each provider's public endpoints. Check the official contest page before participating. Practice history is entered manually. Clearing site data erases guest entries. The site does not collect programming platform passwords or problem submissions.
 
 ## Testing
 
 `mvn clean verify` exercises date normalization, malformed input, filtering, deduplication, outage recovery and Spring MVC endpoints using local fixtures. The optional network test `EXPORT_FEEDS=true mvn -Dtest=ExportTest test` refreshes the bundled schedule only when all four sources respond.
 
-For the edge deployment, use Node.js 22 or newer and Bash. No npm dependencies are required.
+For the edge deployment, use Node.js 24 and Bash. No npm dependencies are required.
 
 ```sh
 npm test
@@ -66,6 +88,8 @@ npm run build
 npm run validate
 npm run dev
 ```
+
+The Node suite runs the SQL migration against a temporary SQLite database and exercises ownership, version conflicts, input validation, guest restrictions, and simulated email scheduling and cancellation. It sends no email.
 
 ## Sources and credits
 

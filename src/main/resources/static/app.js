@@ -1,5 +1,16 @@
+import { revisionTopics, problemLink } from './model.js';
 const $ = (s) => document.querySelector(s);
 const paths = {
+  notebook:
+    'M6 3h13a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M8 3v18m4-13h4m-4 4h3',
+  user: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1',
+  edit: 'M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1 1-5zm10-10 4 4',
+  check: 'm5 12 4 4L19 6',
+  mail: 'M3 5h18v14H3zM3 6l9 7 9-7',
+  layers: 'm12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5',
+  link: 'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2m3 6a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',
+  cloud: 'M7 18a5 5 0 0 1-1-10A7 7 0 0 1 19 10a4 4 0 0 1 0 8ZM9 13l2 2 4-4',
+
   trophy:
     'M7 3h10v6a5 5 0 0 1-10 0z M7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 2v4m-5 3h10m-7-3h4l1 3H9z',
   bookmark: 'M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z',
@@ -72,8 +83,9 @@ let zone = read('zone', 'Asia/Kolkata'),
   view = 'list',
   platform = '',
   tab = 'contests';
-let saved = read('saved', {}),
-  log = read('log', []),
+let saved = {},
+  log = [],
+  questions = [],
   month,
   data = read('schedule', { contests: [], sources: {} });
 const local = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -104,8 +116,8 @@ const zoneName = () =>
       ? 'UTC'
       : fmt(Date.now(), { timeZoneName: 'short' }).split(' ').pop();
 const ext = 'target="_blank" rel="noopener noreferrer"';
-const button = (key, label, id, active = false) =>
-  `<button type="button" class="iconbtn ${active ? 'active' : ''}" data-action="${key}" data-id="${esc(id)}" aria-label="${esc(label)}" title="${esc(label)}">${icon(key)}</button>`;
+const button = (key, label, id, active = false, action = key) =>
+  `<button type="button" class="iconbtn ${active ? 'active' : ''}" data-action="${action}" data-id="${esc(id)}" aria-label="${esc(label)}" title="${esc(label)}">${icon(key)}</button>`;
 document.querySelectorAll('[data-icon]').forEach((el) => (el.outerHTML = icon(el.dataset.icon)));
 function prefs() {
   document.documentElement.classList.toggle('dark', dark);
@@ -118,7 +130,7 @@ function modal(title, html) {
     `<div class="dialoghead"><h2 id="modalTitle">${esc(title)}</h2>${button('close', 'Close', '')}</div>` +
     html;
   $('#dialog').setAttribute('aria-labelledby', 'modalTitle');
-  $('#dialog').showModal();
+  if (!$('#dialog').open) $('#dialog').showModal();
 }
 $('#theme').onclick = () => {
   dark = !dark;
@@ -244,9 +256,14 @@ function render() {
     .forEach((a) =>
       a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'),
     );
-  $('#schedule').hidden = tab === 'practice';
-  $('#practice').hidden = tab !== 'practice';
+  $('#schedule').hidden = ['practice', 'revision'].includes(tab);
+  $('#revisionPage').hidden = tab !== 'revision';
+  $('#practicePage').hidden = tab !== 'practice';
   hero(tab === 'contests' ? rows[0] : null);
+  if (tab === 'revision') {
+    renderRevision();
+    return;
+  }
   if (tab === 'practice') {
     practice();
     return;
@@ -274,7 +291,7 @@ function render() {
   const hint = filtered
     ? 'Try another search or show all platforms.'
     : tab === 'saved'
-      ? 'Bookmark a contest to find it here on this device.'
+      ? 'Bookmark any contest to find it here.'
       : 'Try refreshing the schedule in a few minutes.';
   $('#results').innerHTML = !rows.length
     ? `<div class="empty">${icon(filtered ? 'search' : 'bookmark')}<h3>${empty}</h3><p>${hint}</p>${filtered ? '<button class="btn" data-action="clear">Clear filters</button>' : tab === 'saved' ? '<a class="btn" href="#contests">Browse contests</a>' : ''}</div>`
@@ -354,6 +371,7 @@ function reminders(rows) {
     <div class="actions"><button class="btn primary">${icon('download')}Download .ics</button></div></form>`,
   );
   const form = $('#alarm');
+  if (rows.length === 1) emailControls(c, form);
   const valid = [...form.lead.options].filter(
     (o) => o.value !== 'none' && Number(o.value) * 60000 < c.start - Date.now(),
   );
@@ -385,48 +403,77 @@ const topics = {
   Stacks: 'stack',
   'Bit manipulation': 'bit-manipulation',
   'Hash tables': 'hash-table',
+  ...Object.fromEntries(
+    revisionTopics.map((topic, i) => [
+      topic,
+      [
+        'design',
+        'sorting',
+        'stack',
+        'prefix-sum',
+        'bit-manipulation',
+        'backtracking',
+        'simulation',
+        'number-theory',
+        'binary-search',
+        'sliding-window',
+        'two-pointers',
+        'greedy',
+        'combinatorics',
+        'probability-and-statistics',
+        'dynamic-programming',
+        'tree',
+        'graph',
+        'segment-tree',
+        'rolling-hash',
+        'trie',
+      ][i],
+    ]),
+  ),
 };
 function practice() {
   const review = log.filter((e) => !e.solved),
     counts = {};
   review.forEach((e) => (counts[e.topic] = (counts[e.topic] || 0) + 1));
   const focus = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
-  $('#practice').innerHTML =
+  $('#practicePage').innerHTML =
     `<div class="headline"><h1>Practice log</h1><button class="btn primary" data-action="add">${icon('plus')}Log problem</button></div>
-  <p>Track your attempts and find topics to revisit. Saved on this browser only.</p>
+  <p>Track your attempts and find topics to revisit. ${account ? 'Synced to your account.' : localMode ? 'Saved on this device.' : 'Sign in to sync across devices.'}</p>
   <div class="stats"><article class="panel"><span class="muted">Solved</span><strong>${log.length - review.length}</strong></article>
   <article class="panel"><span class="muted">To revisit</span><strong>${review.length}</strong></article>
   <article class="panel"><span class="muted">Suggested practice</span>${focus ? `<a href="https://leetcode.com/tag/${topics[focus]}/" ${ext}>${esc(focus)} on LeetCode</a><span class="sub">${counts[focus]} to revisit in this topic</span>` : '<p>Mark a problem for review to get a topic suggestion.</p>'}</article></div>
-  <div class="panel"><h3>Problems</h3>${log.length ? log.map((e, i) => `<div class="logrow"><span class="logo ${esc(e.platform)}">${logo(e.platform)}</span><div><b>${esc(e.name)}</b><span class="sub">${esc(e.topic)} · ${day(e.date)}</span></div>${button('trash', 'Delete ' + e.name, i)}<button class="eta ${e.solved ? 'live' : ''}" data-action="solve" data-id="${i}" title="Change status">${e.solved ? 'Solved' : 'Revisit'}</button></div>`).join('') : '<div class="empty"><h3>No problems logged yet</h3><p>Start with a problem you worked on today.</p></div>'}</div>`;
+  <div class="panel"><h3>Problems</h3>${log.length ? log.map((e) => `<div class="logrow"><span class="logo ${esc(e.platform)}">${logo(e.platform)}</span><div><b>${esc(e.name)}</b><span class="sub">${esc(e.topic)} · ${day(e.date)}</span></div>${button('trash', 'Delete ' + e.name, e.id)}<button class="eta ${e.solved ? 'live' : ''}" data-action="solve" data-id="${e.id}" title="Change status">${e.solved ? 'Solved' : 'Revisit'}</button></div>`).join('') : '<div class="empty"><h3>No problems logged yet</h3><p>Start with a problem you worked on today.</p></div>'}</div>`;
 }
 function addProblem() {
   const opts = (arr) => arr.map((s) => '<option>' + esc(s) + '</option>').join('');
   modal(
     'Log a problem',
     `<form id="entry"><label>Problem name<input required name="problem" maxlength="140" placeholder="e.g. Two Sum"></label>
-  <label>Platform<select name="site">${opts(platforms)}</select></label><label>Topic<select name="topic">${opts(Object.keys(topics))}</select></label>
+  <label>Platform<select name="site">${opts(platforms)}</select></label><label>Topic<select name="topic">${opts([...new Set([...revisionTopics, ...Object.keys(topics)])])}</select></label>
   <label>Status<select name="result"><option>Solved</option><option>Revisit</option></select></label><div class="actions"><button class="btn primary">Save problem</button></div></form>`,
   );
-  $('#entry').onsubmit = (e) => {
+  $('#entry').onsubmit = async (e) => {
     e.preventDefault();
     const f = e.target;
     if (!f.problem.value.trim()) {
       f.problem.focus();
       return;
     }
-    log.unshift({
+    const entry = {
+      id: crypto.randomUUID(),
       name: f.problem.value.trim(),
       platform: f.site.value,
       topic: f.topic.value,
       solved: f.result.value === 'Solved',
       date: Date.now(),
-    });
-    store('log', log);
-    $('#dialog').close();
-    practice();
+    };
+    if (await persist('log', entry)) {
+      $('#dialog').close();
+      render();
+    }
   };
 }
-document.addEventListener('click', (e) => {
+document.addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.hasAttribute('data-platform')) {
@@ -439,6 +486,49 @@ document.addEventListener('click', (e) => {
   if (!action) return;
   const c = data.contests.find((row) => row.id === id) || saved[id];
   switch (action) {
+    case 'new-question':
+      return editQuestion();
+    case 'edit-question':
+      return editQuestion(questions.find((x) => x.id === id));
+    case 'review-question': {
+      const item = questions.find((x) => x.id === id);
+      if (item && (await persist('questions', { ...item, reviewed: !item.reviewed }))) renderRevision();
+      return;
+    }
+    case 'delete-question': {
+      const item = questions.find((x) => x.id === id);
+      if (!item) return;
+      modal(
+        'Delete question?',
+        `<p>Remove ${esc(item.title)} and its revision notes?</p>
+        <div class="actions"><button class="btn" data-action="close">Cancel</button><button class="btn primary" data-id="${esc(id)}" data-action="confirm-question-delete">Delete</button></div>`,
+      );
+      return;
+    }
+    case 'confirm-question-delete':
+      if (
+        await persist(
+          'questions',
+          questions.find((x) => x.id === id),
+          true,
+        )
+      ) {
+        $('#dialog').close();
+        renderRevision();
+      }
+      return;
+    case 'reset-question-filters':
+      $('#qSearch').value = '';
+      selectedTopic = '';
+      $('#qPlatform').value = '';
+      $('#qStatus').value = '';
+      return renderRevision();
+    case 'profile':
+      return profile();
+    case 'import':
+      return moveGuestData();
+    case 'retry-account':
+      return refreshAccount(true);
     case 'close':
       $('#dialog').close();
       return;
@@ -448,31 +538,42 @@ document.addEventListener('click', (e) => {
     case 'trash':
       modal(
         'Delete entry?',
-        `<p>Remove ${esc(log[id].name)} from this browser?</p><div class="actions"><button class="btn" data-action="close">Cancel</button><button class="btn primary" data-action="remove" data-id="${id}">Delete</button></div>`,
+        `<p>Remove ${esc(log.find((x) => x.id === id).name)} from your practice log?</p><div class="actions"><button class="btn" data-action="close">Cancel</button><button class="btn primary" data-action="remove" data-id="${id}">Delete</button></div>`,
       );
       return;
     case 'remove':
-      log.splice(Number(id), 1);
-      store('log', log);
+      if (
+        !(await persist(
+          'log',
+          log.find((x) => x.id === id),
+          true,
+        ))
+      )
+        return;
       $('#dialog').close();
       break;
     case 'solve':
-      log[id].solved = !log[id].solved;
-      store('log', log);
+      {
+        const item = log.find((x) => x.id === id);
+        if (item) await persist('log', { ...item, solved: !item.solved });
+      }
       break;
     case 'clear':
       platform = '';
       $('#search').value = '';
       break;
     case 'bookmark':
-      if (saved[id]) {
-        delete saved[id];
-        toast('Removed from saved contests');
-      } else {
-        saved[id] = c;
-        toast('Contest saved on this device');
+      {
+        const remove = Boolean(saved[id]);
+        if (!(await persist('saved', saved[id] || c, remove))) return;
+        toast(
+          remove
+            ? 'Removed from saved contests'
+            : account
+              ? 'Contest synced'
+              : 'Contest saved on this device',
+        );
       }
-      store('saved', saved);
       $('#dialog').close();
       break;
     case 'bell':
@@ -510,21 +611,28 @@ document.addEventListener('keydown', (e) => {
     e.key === '/' &&
     !$('#dialog').open &&
     tab !== 'practice' &&
-    document.activeElement !== $('#search')
+    document.activeElement.tagName !== 'INPUT'
   ) {
     e.preventDefault();
-    $('#search').focus();
+    $(tab === 'revision' ? '#qSearch' : '#search').focus();
   }
 });
 function route() {
-  tab = ['saved', 'practice'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'contests';
+  tab = ['saved', 'practice', 'revision'].includes(location.hash.slice(1))
+    ? location.hash.slice(1)
+    : 'contests';
   platform = '';
   $('#search').value = '';
   view = 'list';
   month = currentMonth();
+  accountControls();
   render();
+  window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', route);
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) refreshAccount();
+});
 function status(offline = false) {
   const stale = platforms.filter((p) => !data.sources[p] || data.sources[p].stale);
   const updated = Math.max(0, ...Object.values(data.sources).map((s) => s.updated));
@@ -570,15 +678,422 @@ async function sync(manual = false) {
     }
     status(true);
   } finally {
-    for (const c of data.contests) if (saved[c.id]) saved[c.id] = c;
-    store('saved', saved);
+    updateSavedTimes();
     $('#sync').disabled = false;
     render();
   }
 }
 $('#sync').onclick = () => sync(true);
+// Only guest records go into browser storage. A signed-in session loads the
+// current account's rows from the server and sends individual, versioned edits.
+let account = null,
+  emailReady = false,
+  alerts = [],
+  activeWrite = false,
+  sequence = 0,
+  selectedTopic = '',
+  accountFailed = false;
+let localMode = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+function guestItems() {
+  const rows = read('log', []);
+  for (const entry of rows) if (!entry.id) entry.id = crypto.randomUUID();
+  if (rows.length && !read('log', []).every((x) => x.id)) store('log', rows);
+  return { saved: Object.values(read('saved', {})), log: rows, questions: read('questions', []) };
+}
+function loadGuest() {
+  const local = guestItems();
+  saved = Object.fromEntries(local.saved.map((c) => [c.id, c]));
+  log = local.log;
+  questions = local.questions;
+  alerts = [];
+}
+function updateSavedTimes() {
+  for (const c of data.contests) if (saved[c.id]) saved[c.id] = { ...saved[c.id], ...c };
+  if (!account && Object.keys(saved).length) store('saved', saved);
+}
+function login(label = 'Sign in') {
+  const path = '/signin-with-chatgpt?return_to=' + encodeURIComponent('/#' + tab);
+  return `<a class="btn signin" title="Sign in with ChatGPT" target="_top" href="${path}">${icon('user')}${esc(label)}</a>`;
+}
+function accountControls() {
+  const bar = $('#accountBar'),
+    notice = $('#accessNotice');
+  if (account) {
+    bar.innerHTML = `<button data-action="profile" class="avatar" title="My account" aria-label="My account">${esc(account.email[0].toUpperCase())}</button>`;
+  } else {
+    bar.innerHTML = localMode ? '<span class="localLabel">Local only</span>' : login();
+  }
+  const n = account ? Object.values(guestItems()).reduce((a, items) => a + items.length, 0) : 0;
+  notice.hidden = !(accountFailed || n);
+  if (accountFailed) {
+    notice.innerHTML = `<span>${account ? 'Sync paused. Your last synced entries are still visible.' : 'Could not check sign-in. Changes will stay on this device.'}</span><button data-action="retry-account">Retry</button>`;
+  } else if (n) {
+    notice.innerHTML = `<span>${n} guest ${n === 1 ? 'entry is' : 'entries are'} stored on this device.</span><button data-action="profile">Move to account</button>`;
+  } else notice.replaceChildren();
+}
+async function refreshAccount(manual = false) {
+  if (activeWrite) return;
+  const ticket = ++sequence;
+  try {
+    const response = await fetch('/api/account', {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(12000),
+    });
+    if (response.status === 404) {
+      localMode = true;
+      accountControls();
+      return;
+    }
+    if (!response.ok) throw Error();
+    const result = await response.json();
+    if (ticket !== sequence) return;
+    const changed = (account?.owner || '') !== (result.account?.owner || '');
+    if (changed) {
+      $('#dialog').close();
+      $('#modal').replaceChildren();
+      $('#qSearch').value = '';
+      selectedTopic = '';
+      $('#qStatus').value = '';
+      $('#qPlatform').value = '';
+    }
+    account = result.account;
+    emailReady = result.emailReady;
+    accountFailed = false;
+    if (account) {
+      const items = (kind) =>
+        result.items
+          .filter((row) => row.kind === kind)
+          .map((row) => row.item)
+          .sort((a, b) => b.date - a.date);
+      saved = Object.fromEntries(items('saved').map((c) => [c.id, c]));
+      log = items('log');
+      questions = items('questions');
+      alerts = result.alerts;
+      updateSavedTimes();
+    } else loadGuest();
+    if (manual) {
+      $('#dialog').close();
+      toast(account ? 'Account synced' : 'Browsing as a guest');
+    }
+  } catch {
+    if (ticket !== sequence) return;
+    accountFailed = !localMode;
+  }
+  accountControls();
+  render();
+}
+function profile() {
+  if (!account) return;
+  const local = guestItems(),
+    count = Object.values(local).reduce((n, r) => n + r.length, 0);
+  modal(
+    'My account',
+    `<div class="profile-id">${icon('user')}${esc(account.email)}</div>
+    <p>Bookmarks, practice history and revision notes sync across devices when you sign in with this account.</p>
+    ${count ? `<div class="import-box"><b>On this device</b><p>${local.saved.length} saved contests · ${local.log.length} practice entries · ${local.questions.length} questions</p><p>Move these guest entries into this account and remove their local copies. Only do this on your own device.</p><button class="btn" data-action="import">Move to account</button></div>` : ''}
+    <h3 class="account-label">Email reminders</h3>
+    <p>${emailReady ? 'Select the bell beside a contest to schedule an email.' : 'Delivery is waiting for a verified sender. Calendar reminders are available now.'}</p>
+    ${alerts.map((a) => `<div class="alert-row"><span>${esc(data.contests.find((c) => c.id === a.contest_id)?.title || a.contest_id)}<span class="sub">${day(a.remind_at)} · ${hour(a.remind_at)}</span></span><button class="btn" data-cancel="${esc(a.contest_id)}">Cancel</button></div>`).join('')}
+    <div class="actions"><button class="btn" data-action="retry-account">${icon('refresh')}Sync now</button><a target="_top" href="/signout-with-chatgpt?return_to=%2F" class="btn">Sign out</a></div>`,
+  );
+  document
+    .querySelectorAll('[data-cancel]')
+    .forEach((b) => (b.onclick = () => changeAlert(b.dataset.cancel, 'cancel', null, b)));
+}
+function feedback(msg) {
+  if (!$('#dialog').open) return toast(msg);
+  let p = $('#formFeedback');
+  if (!p) {
+    p = document.createElement('p');
+    p.id = 'formFeedback';
+    p.role = 'alert';
+    $('#modal').appendChild(p);
+  }
+  p.textContent = msg;
+  p.scrollIntoView({ block: 'nearest' });
+}
+async function accountPost(endpoint, payload) {
+  const r = await fetch('/api/account/' + endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CodeTrack': '1' },
+    body: JSON.stringify({ ...payload, owner: account.owner }),
+    signal: AbortSignal.timeout(18000),
+  });
+  const result = await r.json();
+  if (!r.ok) {
+    const err = new Error(result.error || 'Could not sync. Try again.');
+    err.status = r.status;
+    throw err;
+  }
+  return result;
+}
+async function persist(kind, item, remove = false) {
+  if (!item || activeWrite) return false;
+  sequence++;
+  activeWrite = true;
+  try {
+    if (account) {
+      const result = await accountPost('items', {
+        kind,
+        op: remove ? 'delete' : 'put',
+        id: item.id,
+        version: item.version,
+        item: remove ? undefined : item,
+      });
+      if (!remove) item = result.item;
+    }
+    if (kind === 'saved') {
+      if (remove) delete saved[item.id];
+      else saved[item.id] = item;
+    } else {
+      const list = kind === 'log' ? log : questions,
+        at = list.findIndex((x) => x.id === item.id);
+      if (remove) {
+        if (at !== -1) list.splice(at, 1);
+      } else if (at === -1) list.unshift(item);
+      else list[at] = item;
+    }
+    if (!account) store(kind, { log, saved, questions }[kind]);
+
+    return true;
+  } catch (err) {
+    feedback(
+      err.status ? err.message : 'Could not confirm this change. Check your connection and retry.',
+    );
+    if ([401, 403, 409].includes(err.status)) setTimeout(() => refreshAccount(), 5);
+    return false;
+  } finally {
+    activeWrite = false;
+  }
+}
+async function moveGuestData() {
+  if (!account || activeWrite) return;
+  const local = guestItems();
+  activeWrite = true;
+  sequence++;
+  const btn = $('[data-action=import]');
+  btn.disabled = true;
+  btn.textContent = 'Moving…';
+  try {
+    for (const [kind, rows] of Object.entries(local)) {
+      const known = new Set(
+        (kind === 'saved' ? Object.values(saved) : kind === 'log' ? log : questions).map((r) => r.id),
+      );
+      for (const item of rows) {
+        if (!known.has(item.id)) await accountPost('items', { kind, op: 'put', item });
+      }
+    }
+    for (const key of Object.keys(local)) localStorage.removeItem('ct:' + key);
+    $('#dialog').close();
+    toast('Guest entries moved to your account');
+  } catch {
+    feedback('Some entries could not be moved. Local copies are still here. Sync now and retry.');
+  } finally {
+    activeWrite = false;
+    btn.disabled = false;
+    btn.textContent = 'Move to account';
+    await refreshAccount();
+  }
+}
+async function changeAlert(id, op, lead, button) {
+  if (activeWrite || !account) return;
+  activeWrite = true;
+  sequence++;
+  button.disabled = true;
+  try {
+    const result = await accountPost('alerts', { id, op, lead });
+    alerts = alerts.filter((a) => a.contest_id !== id);
+    if (result.alert) alerts.push(result.alert);
+    $('#dialog').close();
+    toast(result.alert ? 'Email reminder scheduled' : 'Email reminder cancelled');
+    render();
+  } catch (err) {
+    feedback(err.status ? err.message : 'Unable to confirm. Please retry the same request.');
+  } finally {
+    activeWrite = false;
+    button.disabled = false;
+  }
+}
+function emailControls(c, form) {
+  const panel = document.createElement('div');
+  panel.className = 'email-box';
+  form.before(panel);
+  const active = alerts.find((a) => a.contest_id === c.id && a.remind_at > Date.now());
+  panel.innerHTML = `<h3>${icon('mail')}Email reminder</h3>`;
+  if (!emailReady) {
+    panel.insertAdjacentHTML(
+      'beforeend',
+      '<p>Email delivery is waiting for a verified sender. Use the calendar option below.</p>',
+    );
+  } else if (!account) panel.insertAdjacentHTML('beforeend', login('Sign in for email alerts'));
+  else if (active) {
+    panel.insertAdjacentHTML(
+      'beforeend',
+      `<p>Scheduled for ${day(active.remind_at)} at ${hour(active.remind_at)} ${zoneName()}.</p><button class="btn" type="button">Cancel email</button>`,
+    );
+    panel.querySelector('button').onclick = (e) => changeAlert(c.id, 'cancel', null, e.currentTarget);
+  } else {
+    panel.insertAdjacentHTML(
+      'beforeend',
+      `<p>One email to ${esc(account.email)} at the selected time. Scheduled times are fixed.</p>`,
+    );
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.className = 'btn primary';
+    action.textContent = 'Schedule email';
+    form.querySelector('.actions').prepend(action);
+    action.onclick = () => changeAlert(c.id, 'schedule', Number(form.lead.value), action);
+    form.lead.onchange = () => {
+      action.disabled = form.lead.value === 'none';
+    };
+    queueMicrotask(form.lead.onchange);
+  }
+}
+
+function editQuestion(old) {
+  const opts = revisionTopics
+    .map((t) => `<option ${(old?.topic || selectedTopic) === t ? 'selected' : ''}>${esc(t)}</option>`)
+    .join('');
+  modal(
+    old ? 'Edit question' : 'Add question',
+    `<form id="questionEditor">
+    <label>Question link<input name="url" required inputmode="url" autocomplete="off" placeholder="https://leetcode.com/problems/two-sum/" maxlength="2048" value="${esc(old?.url || '')}"></label>
+    <div id="siteHint" class="sub"></div>
+    <label>Question title<input name="titleText" required maxlength="180" placeholder="e.g. Two Sum" value="${esc(old?.title || '')}"></label>
+    <label>Topic<select name="topic" required><option value="">Choose a topic</option>${opts}</select></label>
+    <label>Revision notes<textarea name="notes" rows="5" maxlength="8000" placeholder="What was the key idea? Add an approach, a tricky case or a mistake to avoid.">${esc(old?.notes || '')}</textarea></label>
+    <div class="actions"><button type="button" class="btn" data-action="close">Cancel</button><button class="btn primary">${old ? 'Save changes' : 'Save question'}</button></div>
+  </form>`,
+  );
+  const f = $('#questionEditor');
+  function site() {
+    const link = problemLink(f.url.value);
+    $('#siteHint').textContent = link
+      ? 'Platform · ' + link.platform
+      : 'Paste a problem link from any coding platform.';
+    f.url.setCustomValidity(
+      link || !f.url.value ? '' : 'Enter a valid web address for a coding problem.',
+    );
+  }
+  site();
+  f.url.oninput = site;
+  f.url.focus();
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const link = problemLink(f.url.value);
+    if (!link) return feedback('Enter a valid web address.');
+    if (!f.titleText.value.trim()) return feedback('Add a title to identify this question.');
+    const item = {
+      id: old?.id || crypto.randomUUID(),
+      date: old?.date || Date.now(),
+      version: old?.version,
+      title: f.titleText.value.trim(),
+      ...link,
+      topic: f.topic.value,
+      notes: f.notes.value.trim(),
+      reviewed: old?.reviewed || false,
+    };
+    if (questions.some((q) => q.id !== item.id && q.topic === item.topic && q.url === item.url))
+      return feedback('That question is already in this topic. Edit its notes from the notebook.');
+    const submit = f.querySelector('.primary');
+    submit.disabled = true;
+    if (await persist('questions', item)) {
+      $('#dialog').close();
+      selectedTopic = selectedTopic ? item.topic : '';
+      $('#qSearch').value = '';
+      $('#qStatus').value = '';
+      $('#qPlatform').value = '';
+      renderRevision();
+      toast(old ? 'Question updated' : 'Question saved');
+    }
+    submit.disabled = false;
+  };
+}
+function renderRevision() {
+  const topics = ['', ...revisionTopics];
+  const stats = new Map(revisionTopics.map((t) => [t, 0]));
+  for (const q of questions) stats.set(q.topic, (stats.get(q.topic) || 0) + 1);
+  $('#topicList').innerHTML = topics
+    .map(
+      (name, i) =>
+        `<button data-topic="${esc(name)}" aria-pressed="${selectedTopic === name}"><span>${i ? `<span class="topicIndex">${pad(i)}</span>` : icon('layers')}${esc(name || 'All questions')}</span><small>${name ? stats.get(name) : questions.length}</small></button>`,
+    )
+    .join('');
+  $('#qTopic').innerHTML = topics
+    .map((t) => `<option value="${esc(t)}">${esc(t || 'All topics')}</option>`)
+    .join('');
+  $('#qTopic').value = selectedTopic;
+  const provider = $('#qPlatform').value;
+  const providers = [...new Set(questions.map((q) => q.platform))].sort();
+  $('#qPlatform').innerHTML =
+    '<option value="">All platforms</option>' +
+    providers.map((p) => `<option>${esc(p)}</option>`).join('');
+  if (providers.includes(provider)) $('#qPlatform').value = provider;
+  drawQuestions();
+}
+function drawQuestions() {
+  const term = $('#qSearch').value.trim().toLowerCase(),
+    provider = $('#qPlatform').value,
+    status = $('#qStatus').value;
+  const topicRows = questions.filter((q) => !selectedTopic || q.topic === selectedTopic);
+  const rows = topicRows.filter(
+    (q) =>
+      (!provider || q.platform === provider) &&
+      (!status || q.reviewed === (status === 'done')) &&
+      [q.title, q.platform, q.notes, q.topic, q.url].join(' ').toLowerCase().includes(term),
+  );
+  const reviewed = topicRows.filter((q) => q.reviewed).length;
+  $('#qSummary').innerHTML =
+    `<h2>${esc(selectedTopic || 'All questions')} <span class="total">${rows.length}</span></h2>
+    <span class="sub">${topicRows.length ? reviewed + ' of ' + topicRows.length + ' reviewed' : account ? 'Synced to your account' : localMode ? 'Saved on this device' : 'Sign in to sync across devices'}</span>`;
+  if (!rows.length) {
+    const filtered = term || provider || status;
+    $('#questionList').innerHTML = `<div class="panel empty question-empty">
+      <div class="book-mark">${icon(filtered ? 'search' : 'notebook')}</div>
+      <h3>${filtered ? 'No matching questions' : selectedTopic ? 'No questions in this topic yet' : 'Save a question for revision'}</h3>
+      <p>${filtered ? 'Try another search or clear your filters.' : 'Paste a problem link, choose a topic and write down the idea you want to remember.'}</p>
+      <button class="btn" data-action="${filtered ? 'reset-question-filters' : 'new-question'}">${filtered ? 'Clear filters' : icon('plus') + 'Add question'}</button>
+    </div>`;
+    return;
+  }
+  $('#questionList').innerHTML = rows
+    .map((q) => {
+      const link = problemLink(q.url);
+      return `<article class="panel question-card">
+      <div class="q-top"><span class="logo ${platforms.includes(q.platform) ? q.platform : ''}">${platforms.includes(q.platform) ? logo(q.platform) : icon('link')}</span>
+        <div class="q-info">${link ? `<a class="cellTitle" href="${esc(link.url)}" ${ext}>${esc(q.title)} ${icon('link')}</a>` : esc(q.title)}
+          <span class="sub">${esc(q.platform)} · ${esc(q.topic)}</span></div>
+        <div class="q-buttons">${button('edit', 'Edit ' + q.title, q.id, false, 'edit-question')}${button('trash', 'Delete ' + q.title, q.id, false, 'delete-question')}</div>
+      </div>
+      ${q.notes ? `<div class="note">${esc(q.notes)}</div>` : `<button class="note-add" data-action="edit-question" data-id="${esc(q.id)}">${icon('plus')}Add revision notes</button>`}
+      <div class="q-bottom"><span class="sub">Saved ${day(q.date)}</span><button class="review-toggle ${q.reviewed ? 'done' : ''}" aria-pressed="${q.reviewed}" data-id="${esc(q.id)}" data-action="review-question">${icon('check')}${q.reviewed ? 'Reviewed' : 'Mark reviewed'}</button></div>
+    </article>`;
+    })
+    .join('');
+}
+$('#topicList').onclick = (e) => {
+  const b = e.target.closest('[data-topic]');
+  if (!b) return;
+  selectedTopic = b.dataset.topic;
+  renderRevision();
+  if ($('#revisionPage').getBoundingClientRect().top < 0) window.scrollTo(0, 0);
+};
+$('#qTopic').onchange = (e) => {
+  selectedTopic = e.target.value;
+  renderRevision();
+};
+$('#qSearch').oninput = drawQuestions;
+$('#qPlatform').onchange = drawQuestions;
+$('#qStatus').onchange = drawQuestions;
+
+// INITIALIZE
 prefs();
+loadGuest();
 route();
+refreshAccount();
+setInterval(() => {
+  if (!document.hidden && !$('#dialog').open && (account || accountFailed)) refreshAccount();
+}, 30000);
 if (!data.contests.length) {
   fetch('/schedule.json')
     .then((r) => r.json())
@@ -600,6 +1115,7 @@ setInterval(() => {
 }, 900000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {
+    refreshAccount();
     render();
     sync();
   }

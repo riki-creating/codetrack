@@ -58,3 +58,15 @@ try {
   globalThis.fetch = original;
 }
 console.log('Static assets, health, search and outage recovery verified');
+
+// A packaged Worker must route account calls before static routes.
+const guest = await request('/api/account');
+assert.equal(guest.status, 200);
+assert.equal((await guest.json()).account, null);
+assert.equal((await request('/model.js')).status, 200);
+assert.equal((await request('/revision.css')).status, 200);
+const denied = await app.fetch(
+  new Request('https://test.invalid/api/account/items', { method: 'POST' }),
+);
+assert.equal(denied.status, 401);
+console.log('Anonymous account boundary and notebook assets verified');

@@ -11,6 +11,7 @@
     <link rel="icon" href="/mark.svg" />
     <link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/revision.css" />
     <script src="/app.js" type="module"></script>
   </head>
   <body>
@@ -25,16 +26,19 @@
             ><i data-icon="bookmark"></i>Saved<span id="saveCount"></span
           ></a>
           <a href="#practice" data-tab="practice"><i data-icon="chart"></i>Practice</a>
+          <a href="#revision" data-tab="revision"><i data-icon="notebook"></i>Revision</a>
         </nav>
         <div class="prefs">
           <button id="zone" aria-label="Set time zone">
             <i data-icon="globe"></i><span id="zoneName">Local time</span><i data-icon="down"></i>
           </button>
           <button id="theme" class="iconbtn" aria-label="Toggle dark mode"></button>
+          <div id="accountBar"></div>
         </div>
       </div>
     </header>
     <main class="wrap">
+      <div id="accessNotice" hidden></div>
       <section id="hero" aria-label="Featured contest">
         <div class="intro">Loading schedule…</div>
       </section>
@@ -67,7 +71,46 @@
           <button id="export"><i data-icon="download"></i>Export calendar</button>
         </div>
       </section>
-      <section id="practice" hidden></section>
+      <section id="practicePage" hidden></section>
+      <section id="revisionPage" hidden>
+        <div class="headline">
+          <h1>Revision notebook</h1>
+          <button class="btn primary" data-action="new-question">
+            <i data-icon="plus"></i>Add question
+          </button>
+        </div>
+        <div class="notebook-grid">
+          <aside class="panel topicPanel">
+            <div class="topicHead">
+              <h2>Topics</h2>
+              <span>20</span>
+            </div>
+            <div id="topicList"></div>
+          </aside>
+          <div class="revision-content">
+            <div class="rev-tools">
+              <label class="search"
+                ><i data-icon="search"></i
+                ><input
+                  type="search"
+                  placeholder="Search questions and notes..."
+                  aria-label="Search questions and notes"
+                  id="qSearch"
+                  maxlength="160"
+              /></label>
+              <select id="qTopic" aria-label="Filter by topic"></select>
+              <select id="qPlatform" aria-label="Filter by platform"></select>
+              <select id="qStatus" aria-label="Filter by review status">
+                <option value="">All statuses</option>
+                <option value="todo">To revise</option>
+                <option value="done">Reviewed</option>
+              </select>
+            </div>
+            <div id="qSummary"></div>
+            <div id="questionList"></div>
+          </div>
+        </div>
+      </section>
     </main>
     <footer class="wrap">
       <span>CodeTrack</span
