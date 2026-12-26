@@ -65,6 +65,8 @@ assert.equal(guest.status, 200);
 assert.equal((await guest.json()).account, null);
 assert.equal((await request('/model.js')).status, 200);
 assert.equal((await request('/revision.css')).status, 200);
+assert.equal((await request('/progress.css')).status, 200);
+assert.equal((await request('/progress.js')).status, 200);
 const denied = await app.fetch(
   new Request('https://test.invalid/api/account/items', { method: 'POST' }),
 );

@@ -1,4 +1,5 @@
-import { revisionTopics, problemLink } from './model.js';
+import { revisionTopics, problemLink, mergeProgress } from './model.js';
+import { createProgress } from './progress.js';
 const $ = (s) => document.querySelector(s);
 const paths = {
   notebook:
@@ -84,7 +85,7 @@ let zone = read('zone', 'Asia/Kolkata'),
   platform = '',
   tab = 'contests';
 let saved = {},
-  log = [],
+  progress = [],
   questions = [],
   month,
   data = read('schedule', { contests: [], sources: {} });
@@ -256,16 +257,16 @@ function render() {
     .forEach((a) =>
       a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'),
     );
-  $('#schedule').hidden = ['practice', 'revision'].includes(tab);
+  $('#schedule').hidden = ['progress', 'revision'].includes(tab);
   $('#revisionPage').hidden = tab !== 'revision';
-  $('#practicePage').hidden = tab !== 'practice';
+  $('#progressPage').hidden = tab !== 'progress';
   hero(tab === 'contests' ? rows[0] : null);
   if (tab === 'revision') {
     renderRevision();
     return;
   }
-  if (tab === 'practice') {
-    practice();
+  if (tab === 'progress') {
+    tracker.render();
     return;
   }
   $('#heading').innerHTML =
@@ -388,91 +389,6 @@ function reminders(rows) {
     toast('Import codetrack.ics into your calendar to finish.');
   };
 }
-const topics = {
-  Arrays: 'array',
-  Strings: 'string',
-  'Binary search': 'binary-search',
-  'Two pointers': 'two-pointers',
-  Greedy: 'greedy',
-  Graphs: 'graph',
-  Trees: 'tree',
-  'Dynamic programming': 'dynamic-programming',
-  Backtracking: 'backtracking',
-  Math: 'math',
-  Sorting: 'sorting',
-  Stacks: 'stack',
-  'Bit manipulation': 'bit-manipulation',
-  'Hash tables': 'hash-table',
-  ...Object.fromEntries(
-    revisionTopics.map((topic, i) => [
-      topic,
-      [
-        'design',
-        'sorting',
-        'stack',
-        'prefix-sum',
-        'bit-manipulation',
-        'backtracking',
-        'simulation',
-        'number-theory',
-        'binary-search',
-        'sliding-window',
-        'two-pointers',
-        'greedy',
-        'combinatorics',
-        'probability-and-statistics',
-        'dynamic-programming',
-        'tree',
-        'graph',
-        'segment-tree',
-        'rolling-hash',
-        'trie',
-      ][i],
-    ]),
-  ),
-};
-function practice() {
-  const review = log.filter((e) => !e.solved),
-    counts = {};
-  review.forEach((e) => (counts[e.topic] = (counts[e.topic] || 0) + 1));
-  const focus = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
-  $('#practicePage').innerHTML =
-    `<div class="headline"><h1>Practice log</h1><button class="btn primary" data-action="add">${icon('plus')}Log problem</button></div>
-  <p>Track your attempts and find topics to revisit. ${account ? 'Synced to your account.' : localMode ? 'Saved on this device.' : 'Sign in to sync across devices.'}</p>
-  <div class="stats"><article class="panel"><span class="muted">Solved</span><strong>${log.length - review.length}</strong></article>
-  <article class="panel"><span class="muted">To revisit</span><strong>${review.length}</strong></article>
-  <article class="panel"><span class="muted">Suggested practice</span>${focus ? `<a href="https://leetcode.com/tag/${topics[focus]}/" ${ext}>${esc(focus)} on LeetCode</a><span class="sub">${counts[focus]} to revisit in this topic</span>` : '<p>Mark a problem for review to get a topic suggestion.</p>'}</article></div>
-  <div class="panel"><h3>Problems</h3>${log.length ? log.map((e) => `<div class="logrow"><span class="logo ${esc(e.platform)}">${logo(e.platform)}</span><div><b>${esc(e.name)}</b><span class="sub">${esc(e.topic)} · ${day(e.date)}</span></div>${button('trash', 'Delete ' + e.name, e.id)}<button class="eta ${e.solved ? 'live' : ''}" data-action="solve" data-id="${e.id}" title="Change status">${e.solved ? 'Solved' : 'Revisit'}</button></div>`).join('') : '<div class="empty"><h3>No problems logged yet</h3><p>Start with a problem you worked on today.</p></div>'}</div>`;
-}
-function addProblem() {
-  const opts = (arr) => arr.map((s) => '<option>' + esc(s) + '</option>').join('');
-  modal(
-    'Log a problem',
-    `<form id="entry"><label>Problem name<input required name="problem" maxlength="140" placeholder="e.g. Two Sum"></label>
-  <label>Platform<select name="site">${opts(platforms)}</select></label><label>Topic<select name="topic">${opts([...new Set([...revisionTopics, ...Object.keys(topics)])])}</select></label>
-  <label>Status<select name="result"><option>Solved</option><option>Revisit</option></select></label><div class="actions"><button class="btn primary">Save problem</button></div></form>`,
-  );
-  $('#entry').onsubmit = async (e) => {
-    e.preventDefault();
-    const f = e.target;
-    if (!f.problem.value.trim()) {
-      f.problem.focus();
-      return;
-    }
-    const entry = {
-      id: crypto.randomUUID(),
-      name: f.problem.value.trim(),
-      platform: f.site.value,
-      topic: f.topic.value,
-      solved: f.result.value === 'Solved',
-      date: Date.now(),
-    };
-    if (await persist('log', entry)) {
-      $('#dialog').close();
-      render();
-    }
-  };
-}
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -532,32 +448,6 @@ document.addEventListener('click', async (e) => {
     case 'close':
       $('#dialog').close();
       return;
-    case 'add':
-      addProblem();
-      return;
-    case 'trash':
-      modal(
-        'Delete entry?',
-        `<p>Remove ${esc(log.find((x) => x.id === id).name)} from your practice log?</p><div class="actions"><button class="btn" data-action="close">Cancel</button><button class="btn primary" data-action="remove" data-id="${id}">Delete</button></div>`,
-      );
-      return;
-    case 'remove':
-      if (
-        !(await persist(
-          'log',
-          log.find((x) => x.id === id),
-          true,
-        ))
-      )
-        return;
-      $('#dialog').close();
-      break;
-    case 'solve':
-      {
-        const item = log.find((x) => x.id === id);
-        if (item) await persist('log', { ...item, solved: !item.solved });
-      }
-      break;
     case 'clear':
       platform = '';
       $('#search').value = '';
@@ -610,7 +500,7 @@ document.addEventListener('keydown', (e) => {
   if (
     e.key === '/' &&
     !$('#dialog').open &&
-    tab !== 'practice' &&
+    tab !== 'progress' &&
     document.activeElement.tagName !== 'INPUT'
   ) {
     e.preventDefault();
@@ -618,7 +508,8 @@ document.addEventListener('keydown', (e) => {
   }
 });
 function route() {
-  tab = ['saved', 'practice', 'revision'].includes(location.hash.slice(1))
+  if (location.hash === '#practice') history.replaceState(null, '', '#progress');
+  tab = ['saved', 'progress', 'revision'].includes(location.hash.slice(1))
     ? location.hash.slice(1)
     : 'contests';
   platform = '';
@@ -694,16 +585,18 @@ let account = null,
   selectedTopic = '',
   accountFailed = false;
 let localMode = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+let checkingAccount = !localMode;
 function guestItems() {
-  const rows = read('log', []);
-  for (const entry of rows) if (!entry.id) entry.id = crypto.randomUUID();
-  if (rows.length && !read('log', []).every((x) => x.id)) store('log', rows);
-  return { saved: Object.values(read('saved', {})), log: rows, questions: read('questions', []) };
+  return {
+    saved: Object.values(read('saved', {})),
+    progress: read('progress', []),
+    questions: read('questions', []),
+  };
 }
 function loadGuest() {
   const local = guestItems();
   saved = Object.fromEntries(local.saved.map((c) => [c.id, c]));
-  log = local.log;
+  progress = local.progress;
   questions = local.questions;
   alerts = [];
 }
@@ -739,9 +632,12 @@ async function refreshAccount(manual = false) {
       cache: 'no-store',
       signal: AbortSignal.timeout(12000),
     });
+    if (ticket !== sequence) return;
     if (response.status === 404) {
       localMode = true;
+      checkingAccount = false;
       accountControls();
+      tracker.render();
       return;
     }
     if (!response.ok) throw Error();
@@ -766,11 +662,12 @@ async function refreshAccount(manual = false) {
           .map((row) => row.item)
           .sort((a, b) => b.date - a.date);
       saved = Object.fromEntries(items('saved').map((c) => [c.id, c]));
-      log = items('log');
+      progress = items('progress');
       questions = items('questions');
       alerts = result.alerts;
       updateSavedTimes();
     } else loadGuest();
+    if (changed) tracker.reset();
     if (manual) {
       $('#dialog').close();
       toast(account ? 'Account synced' : 'Browsing as a guest');
@@ -779,6 +676,7 @@ async function refreshAccount(manual = false) {
     if (ticket !== sequence) return;
     accountFailed = !localMode;
   }
+  checkingAccount = false;
   accountControls();
   render();
 }
@@ -789,8 +687,8 @@ function profile() {
   modal(
     'My account',
     `<div class="profile-id">${icon('user')}${esc(account.email)}</div>
-    <p>Bookmarks, practice history and revision notes sync across devices when you sign in with this account.</p>
-    ${count ? `<div class="import-box"><b>On this device</b><p>${local.saved.length} saved contests · ${local.log.length} practice entries · ${local.questions.length} questions</p><p>Move these guest entries into this account and remove their local copies. Only do this on your own device.</p><button class="btn" data-action="import">Move to account</button></div>` : ''}
+    <p>Bookmarks, topic progress, weakness notes and revision questions sync across devices when you sign in with this account.</p>
+    ${count ? `<div class="import-box"><b>On this device</b><p>${local.saved.length} saved contests · ${local.progress.length} topic updates · ${local.questions.length} questions</p><p>Move these guest entries into this account and remove their local copies. Only do this on your own device.</p><button class="btn" data-action="import">Move to account</button></div>` : ''}
     <h3 class="account-label">Email reminders</h3>
     <p>${emailReady ? 'Select the bell beside a contest to schedule an email.' : 'Delivery is waiting for a verified sender. Calendar reminders are available now.'}</p>
     ${alerts.map((a) => `<div class="alert-row"><span>${esc(data.contests.find((c) => c.id === a.contest_id)?.title || a.contest_id)}<span class="sub">${day(a.remind_at)} · ${hour(a.remind_at)}</span></span><button class="btn" data-cancel="${esc(a.contest_id)}">Cancel</button></div>`).join('')}
@@ -829,6 +727,10 @@ async function accountPost(endpoint, payload) {
 }
 async function persist(kind, item, remove = false) {
   if (!item || activeWrite) return false;
+  if (checkingAccount) {
+    feedback('Checking sign-in. Please try again in a moment.');
+    return false;
+  }
   sequence++;
   activeWrite = true;
   try {
@@ -842,18 +744,29 @@ async function persist(kind, item, remove = false) {
       });
       if (!remove) item = result.item;
     }
+    if (kind === 'progress' && !account) {
+      const next = [item, ...progress.filter((row) => row.id !== item.id)];
+      try {
+        localStorage.setItem('ct:progress', JSON.stringify(next));
+      } catch {
+        feedback('Could not save progress. Allow site storage or free up space and try again.');
+        return false;
+      }
+      progress = next;
+      return true;
+    }
     if (kind === 'saved') {
       if (remove) delete saved[item.id];
       else saved[item.id] = item;
     } else {
-      const list = kind === 'log' ? log : questions,
+      const list = kind === 'progress' ? progress : questions,
         at = list.findIndex((x) => x.id === item.id);
       if (remove) {
         if (at !== -1) list.splice(at, 1);
       } else if (at === -1) list.unshift(item);
       else list[at] = item;
     }
-    if (!account) store(kind, { log, saved, questions }[kind]);
+    if (!account) store(kind, kind === 'saved' ? saved : questions);
 
     return true;
   } catch (err) {
@@ -876,9 +789,16 @@ async function moveGuestData() {
   btn.textContent = 'Moving…';
   try {
     for (const [kind, rows] of Object.entries(local)) {
-      const known = new Set(
-        (kind === 'saved' ? Object.values(saved) : kind === 'log' ? log : questions).map((r) => r.id),
-      );
+      if (kind === 'progress') {
+        for (const guest of rows) {
+          const cloud = progress.find((p) => p.id === guest.id);
+          const merged = mergeProgress(cloud, guest);
+          if (cloud?.done === merged.done && cloud?.weakness === merged.weakness) continue;
+          await accountPost('items', { kind, op: 'put', item: merged, version: cloud?.version });
+        }
+        continue;
+      }
+      const known = new Set((kind === 'saved' ? Object.values(saved) : questions).map((r) => r.id));
       for (const item of rows) {
         if (!known.has(item.id)) await accountPost('items', { kind, op: 'put', item });
       }
@@ -1086,6 +1006,31 @@ $('#qSearch').oninput = drawQuestions;
 $('#qPlatform').onchange = drawQuestions;
 $('#qStatus').onchange = drawQuestions;
 
+const tracker = createProgress({
+  icon,
+  esc,
+  notify: toast,
+  entries: () => progress,
+  loading: () => checkingAccount,
+  state: () =>
+    checkingAccount
+      ? 'Checking sign-in…'
+      : accountFailed
+        ? 'Sync paused'
+        : account
+          ? 'Synced to your account'
+          : localMode
+            ? 'Saved on this device'
+            : 'Saved on this device. Sign in to sync your progress.',
+  save: (item) => persist('progress', item),
+  openRevision: (topic) => {
+    selectedTopic = topic;
+    $('#qSearch').value = '';
+    $('#qStatus').value = '';
+    $('#qPlatform').value = '';
+    location.hash = 'revision';
+  },
+});
 // INITIALIZE
 prefs();
 loadGuest();

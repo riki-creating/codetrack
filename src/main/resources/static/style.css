@@ -541,12 +541,10 @@ kbd {
   min-height: 84px;
   font-size: 0.9rem;
 }
-.row + .row,
-.logrow + .logrow {
+.row + .row {
   border-top: 1px solid var(--line);
 }
-.row:not(.thead):hover,
-.logrow:hover {
+.row:not(.thead):hover {
   background: var(--wash);
 }
 .thead {
@@ -825,45 +823,6 @@ dialog .actions {
   font-size: 0.9rem;
   box-shadow: 0 6px 30px #0d03332f;
 }
-.stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr 2fr;
-  gap: 16px;
-  margin: 22px 0;
-}
-.stats article {
-  padding: 20px;
-  display: grid;
-  gap: 8px;
-}
-.stats strong {
-  font-size: 1.75rem;
-  letter-spacing: -0.6px;
-}
-.stats a {
-  justify-self: start;
-  color: var(--purple);
-  font-weight: 670;
-}
-.logrow {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 15px 22px;
-}
-.logrow .iconbtn {
-  margin-left: auto;
-}
-.logrow b {
-  overflow-wrap: anywhere;
-}
-#practicePage .headline {
-  margin-top: 5px;
-}
-#practicePage .panel h3 {
-  padding: 20px 22px;
-  border-bottom: 1px solid var(--line);
-}
 @media (max-width: 1050px) {
   .wrap {
     width: 93%;
@@ -970,12 +929,6 @@ dialog .actions {
   .row .duration,
   .thead span:nth-child(3) {
     display: none;
-  }
-  .stats {
-    grid-template-columns: 1fr 1fr;
-  }
-  .stats article:last-child {
-    grid-column: 1/-1;
   }
 }
 @media (max-width: 720px) {
@@ -1247,10 +1200,6 @@ dialog .actions {
   }
   .sourcebar #export {
     white-space: nowrap;
-  }
-  .logrow {
-    padding: 13px;
-    gap: 9px;
   }
 }
 @media (max-width: 390px) {

@@ -5,13 +5,14 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       name="description"
-      content="Find upcoming coding contests across Codeforces, LeetCode, CodeChef and AtCoder. Save rounds, set calendar reminders and log practice."
+      content="Find upcoming coding contests across Codeforces, LeetCode, CodeChef and AtCoder. Save rounds, set calendar reminders and track your topic progress."
     />
     <title>CodeTrack · Coding contest tracker</title>
     <link rel="icon" href="/mark.svg" />
     <link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/revision.css" />
+    <link rel="stylesheet" href="/progress.css" />
     <script src="/app.js" type="module"></script>
   </head>
   <body>
@@ -25,7 +26,7 @@
           <a href="#saved" data-tab="saved"
             ><i data-icon="bookmark"></i>Saved<span id="saveCount"></span
           ></a>
-          <a href="#practice" data-tab="practice"><i data-icon="chart"></i>Practice</a>
+          <a href="#progress" data-tab="progress"><i data-icon="chart"></i>Progress</a>
           <a href="#revision" data-tab="revision"><i data-icon="notebook"></i>Revision</a>
         </nav>
         <div class="prefs">
@@ -71,7 +72,47 @@
           <button id="export"><i data-icon="download"></i>Export calendar</button>
         </div>
       </section>
-      <section id="practicePage" hidden></section>
+      <section id="progressPage" hidden aria-label="Topic progress">
+        <div class="progressHero">
+          <div class="progressMain">
+            <div class="progressHeading">
+              <h1>Topic progress</h1>
+              <strong id="progressPercent">0%</strong>
+            </div>
+            <div
+              class="progressTrack"
+              role="progressbar"
+              aria-label="Topics completed"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+            >
+              <span id="progressFill"></span>
+            </div>
+            <div class="progressCaption">
+              <span id="progressText" aria-live="polite"></span>
+              <span id="progressRemaining"></span>
+            </div>
+          </div>
+        </div>
+        <div class="checklistHead">
+          <h2>Topic checklist</h2>
+          <div id="progressFilters" role="group" aria-label="Filter topics">
+            <button data-view="all" aria-pressed="true">All <span></span></button>
+            <button data-view="remaining" aria-pressed="false">Remaining <span></span></button>
+            <button data-view="done" aria-pressed="false">Completed <span></span></button>
+            <button data-view="noted" aria-pressed="false">With notes <span></span></button>
+          </div>
+        </div>
+        <div id="checklist" class="panel">
+          <div class="topicColumns">
+            <span>Topic</span><span>Weakness notes</span><span>Revision</span>
+          </div>
+          <div id="progressRows"></div>
+          <div class="empty" hidden id="emptyProgress"></div>
+        </div>
+        <p id="progressSaveStatus" class="sub"></p>
+      </section>
       <section id="revisionPage" hidden>
         <div class="headline">
           <h1>Revision notebook</h1>

@@ -1,6 +1,6 @@
 # CodeTrack
 
-Find the next competitive programming contest, plan your week and keep track of problems to revisit.
+Plan your next contest, track your progress across 20 topics and keep a notebook of problems to revisit.
 
 [Open the live dashboard](https://codetrack-riki.growninlet2048.chatgpt.site) · [Java schedule feed](https://github.com/riki-creating/codetrack/blob/contest-feed/schedule.json) · [Builds and tests](https://github.com/riki-creating/codetrack/actions)
 
@@ -11,17 +11,19 @@ Find the next competitive programming contest, plan your week and keep track of 
 - See the next round count down in your time zone. The initial setting is India Standard Time.
 - Bookmark contests and open their official registration pages.
 - Download one event or a filtered calendar as an iCalendar file with an optional alert.
-- Log solved and unsolved problems. The practice tab suggests a topic based on the largest number of problems marked for review.
+- Track [topic progress](https://codetrack-riki.growninlet2048.chatgpt.site/#progress) with a 20-topic checklist. Each tick adds five percentage points. Record a weakness for each topic and filter by completion or notes. Use the notebook icon to open that topic in Revision.
 - Build a [revision notebook](https://codetrack-riki.growninlet2048.chatgpt.site/#revision) with 20 competitive programming topics, direct problem links, searchable notes, platform filters and review status.
-- Sign in with ChatGPT on the hosted dashboard to sync your bookmarks, practice log and notebook.
+- Sign in with ChatGPT on the hosted dashboard to sync your bookmarks, topic progress, weakness notes and revision notebook.
 
 ## Accounts and sync
 
 The public site works for guests. Guest entries stay on the current browser. After signing in, choose **Move to account** to transfer guest entries from that device. The app clears their local copies after a successful transfer. Only do this with your own data. Theme and time zone remain device preferences.
 
+Progress and Revision use the same topic names and learning order. Unticking a topic keeps its weakness note. The previous practice log is preserved separately and does not affect completion.
+
 Signed-in edits are saved individually. Open tabs refresh their account data on focus and periodically while visible. Use **My account → Sync now** to request a fresh copy. Conflicting edits to the same entry are rejected. Copy any unsaved note before reloading a conflicting entry.
 
-The deployed Worker uses the hosting gateway's ChatGPT identity and a private Cloudflare D1 binding named `DB`. The schema is in [drizzle](drizzle/0000_personal_data.sql). The gateway must authenticate requests and strip incoming identity headers. Never expose the Worker behind a proxy that trusts user-supplied identity headers. The standalone Spring Boot server and local preview support guest mode. They do not provide the hosting gateway or cloud sync.
+The deployed Worker uses the hosting gateway's ChatGPT identity and a private Cloudflare D1 binding named `DB`. The schema is in [drizzle](drizzle/). The gateway must authenticate requests and strip incoming identity headers. Never expose the Worker behind a proxy that trusts user-supplied identity headers. The standalone Spring Boot server and local preview support guest mode. They do not provide the hosting gateway or cloud sync.
 
 ## Contest reminders
 
@@ -74,7 +76,7 @@ Both filters work together. The response has a `contests` array and a `sources` 
 
 **Public deployment.** A GitHub Actions job runs the Java exporter every six hours and writes only public schedule data to the `contest-feed` branch. The live site runs a JavaScript Worker that serves the same UI and API contract. It uses the Java feed, refreshes older records directly from providers on demand, and falls back to the last available snapshot on failure. The Spring Boot server runs separately when you launch the JAR or Docker image.
 
-**Limits.** Availability depends on each provider's public endpoints. Check the official contest page before participating. Practice history is entered manually. Clearing site data erases guest entries. The site does not collect programming platform passwords or problem submissions.
+**Limits.** Availability depends on each provider's public endpoints. Check the official contest page before participating. Clearing site data erases guest entries. The site does not collect programming platform passwords or problem submissions.
 
 ## Testing
 
@@ -89,7 +91,7 @@ npm run validate
 npm run dev
 ```
 
-The Node suite runs the SQL migration against a temporary SQLite database and exercises ownership, version conflicts, input validation, guest restrictions, and simulated email scheduling and cancellation. It sends no email.
+The Node suite runs the SQL migrations against a temporary SQLite database. It checks the learning order, progress calculations, note merging, account isolation, version conflicts, input validation, guest restrictions and simulated email scheduling and cancellation. It sends no email.
 
 ## Sources and credits
 

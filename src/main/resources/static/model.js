@@ -1,25 +1,43 @@
 export const revisionTopics = [
   'C++ STL',
   'Searching & Sorting',
-  'Stacks, Queues & Deques',
   'Prefix Sums & Difference Arrays',
+  'Stacks, Queues & Deques',
   'Bit Manipulation',
-  'Recursion & Backtracking',
+  'Two Pointers',
+  'Sliding Window',
+  'Adv. Binary Search',
+  'Greedy',
   'Ad-Hoc & Patterns',
   'Number Theory',
-  'Adv. Binary Search',
-  'Sliding Window',
-  'Two Pointers',
-  'Greedy',
   'Combinatorics',
   'Probability & Expectation',
-  'Dynamic Programming',
+  'Recursion & Backtracking',
   'Trees',
   'Graphs',
+  'Dynamic Programming',
+  'Tries',
   'Segment Trees',
   'String Hashing',
-  'Tries',
 ];
+
+// Match by name so changing the display order never reassigns a user's notes.
+export function progressSummary(entries) {
+  const byTopic = new Map(entries.map((item) => [item.id, item]));
+  const total = revisionTopics.length;
+  const done = revisionTopics.filter((topic) => byTopic.get(topic)?.done === true).length;
+  const noted = revisionTopics.filter((topic) => byTopic.get(topic)?.weakness?.trim()).length;
+  return { total, done, noted, remaining: total - done, percent: Math.round((done * 100) / total) };
+}
+
+export function mergeProgress(cloud, guest) {
+  if (!cloud) return guest;
+  const notes = [cloud.weakness, guest.weakness].filter(Boolean);
+  const alreadyMerged =
+    cloud.weakness === guest.weakness || cloud.weakness.endsWith('\n\n' + guest.weakness);
+  const weakness = alreadyMerged ? cloud.weakness : notes.join('\n\n');
+  return { ...cloud, done: cloud.done || guest.done, weakness };
+}
 
 const platformHosts = {
   'leetcode.com': 'LeetCode',

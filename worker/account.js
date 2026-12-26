@@ -75,7 +75,7 @@ function validateItem(kind, raw) {
   };
 }
 async function readAccount(db, owner, email, emailReady) {
-  const [items, alerts] = await db.batch([
+  const [items, alerts, progress] = await db.batch([
     db
       .prepare('SELECT kind,payload,version FROM user_items WHERE owner=? ORDER BY updated DESC')
       .bind(owner),
@@ -84,18 +84,55 @@ async function readAccount(db, owner, email, emailReady) {
         'SELECT contest_id, remind_at, start_time FROM contest_alerts WHERE owner=? AND message_id IS NOT NULL AND remind_at>? ORDER BY remind_at',
       )
       .bind(owner, Date.now()),
+    db.prepare('SELECT topic, done, weakness, version FROM topic_progress WHERE owner=?').bind(owner),
   ]);
   return privateResponse({
     account: { owner, email },
     emailReady,
-    items: items.results.map((row) => ({
-      kind: row.kind,
-      item: { ...JSON.parse(row.payload), version: row.version },
-    })),
+    items: [
+      ...items.results.map((row) => ({
+        kind: row.kind,
+        item: { ...JSON.parse(row.payload), version: row.version },
+      })),
+      ...progress.results.map((row) => ({
+        kind: 'progress',
+        item: { id: row.topic, done: row.done === 1, weakness: row.weakness, version: row.version },
+      })),
+    ],
     alerts: alerts.results,
   });
 }
+async function writeProgress(db, owner, body) {
+  const item = body.item;
+  check(body.op === 'put' && revisionTopics.includes(item?.id), 'Choose a valid topic.');
+  check(
+    typeof item.done === 'boolean' && typeof item.weakness === 'string' && item.weakness.length <= 1500,
+    'Keep your weakness note within 1,500 characters.',
+  );
+  const version = crypto.randomUUID();
+  const weakness = item.weakness.trim();
+  const result = body.version
+    ? await db
+        .prepare(
+          'UPDATE topic_progress SET done=?,weakness=?,version=? WHERE owner=? AND topic=? AND version=?',
+        )
+        .bind(Number(item.done), weakness, version, owner, item.id, line(body.version, 80))
+        .run()
+    : await db
+        .prepare(
+          'INSERT OR IGNORE INTO topic_progress (owner,topic,done,weakness,version) VALUES (?,?,?,?,?)',
+        )
+        .bind(owner, item.id, Number(item.done), weakness, version)
+        .run();
+  check(
+    result.meta.changes === 1,
+    'Another device updated this topic. Check the latest version and try again.',
+    409,
+  );
+  return privateResponse({ item: { id: item.id, done: item.done, weakness, version } });
+}
 async function writeItem(db, owner, body) {
+  if (body.kind === 'progress') return writeProgress(db, owner, body);
   const { kind, op, version } = body;
   check(['questions', 'saved', 'log'].includes(kind) && ['put', 'delete'].includes(op));
   const changesConflict = 'This entry changed on another device. Refresh and try again.';

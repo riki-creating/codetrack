@@ -1,9 +1,14 @@
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { accountRoute } from './account.js';
-import { problemLink, revisionTopics } from '../src/main/resources/static/model.js';
+import {
+  problemLink,
+  revisionTopics,
+  progressSummary,
+  mergeProgress,
+} from '../src/main/resources/static/model.js';
 
 const origin = 'https://app.example.org';
 const fixture = {
@@ -26,7 +31,10 @@ const sample = {
 function sandbox(t) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
-  db.exec(readFileSync('drizzle/0000_personal_data.sql', 'utf8'));
+  for (const filename of readdirSync('drizzle')
+    .filter((n) => n.endsWith('.sql'))
+    .sort())
+    db.exec(readFileSync('drizzle/' + filename, 'utf8'));
   const env = {
     DB: {
       prepare(sql) {
@@ -176,4 +184,76 @@ test('simulated email uses only the signed-in address and real round, blocks dup
   assert.equal((await call('alex', '/alerts', cancel)).status, 200);
   assert.equal(sent.at(-1)[0], 'https://api.resend.com/emails/fake-1/cancel');
   assert.deepEqual((await call('alex')).alerts, []);
+});
+test('the checklist follows the requested learning order and scores every topic once', () => {
+  assert.deepEqual(revisionTopics, [
+    'C++ STL',
+    'Searching & Sorting',
+    'Prefix Sums & Difference Arrays',
+    'Stacks, Queues & Deques',
+    'Bit Manipulation',
+    'Two Pointers',
+    'Sliding Window',
+    'Adv. Binary Search',
+    'Greedy',
+    'Ad-Hoc & Patterns',
+    'Number Theory',
+    'Combinatorics',
+    'Probability & Expectation',
+    'Recursion & Backtracking',
+    'Trees',
+    'Graphs',
+    'Dynamic Programming',
+    'Tries',
+    'Segment Trees',
+    'String Hashing',
+  ]);
+  const items = revisionTopics.map((id) => ({ id, done: true, weakness: '' }));
+  for (let n = 0; n <= 20; n++) {
+    const summary = progressSummary(items.slice(0, n));
+    assert.deepEqual(summary, { total: 20, done: n, remaining: 20 - n, noted: 0, percent: n * 5 });
+  }
+  assert.equal(progressSummary([items[0], items[0], { id: 'unlisted', done: true }]).percent, 5);
+});
+
+test('checking or unchecking a topic preserves its weakness and works across devices', async (t) => {
+  const { call } = sandbox(t);
+  const item = {
+    id: 'Prefix Sums & Difference Arrays',
+    done: false,
+    weakness: 'Review inclusive endpoints.',
+  };
+  const save = (entry) =>
+    call('alex', '/items', { op: 'put', kind: 'progress', item: entry, version: entry.version });
+  const created = await save(item);
+  assert.equal(created.status, 200);
+  const otherDevice = (await call('alex')).items[0];
+  assert.equal(otherDevice.kind, 'progress');
+  const checked = await save({ ...otherDevice.item, done: true });
+  assert.equal(checked.item.weakness, item.weakness);
+  assert.equal(progressSummary([checked.item]).percent, 5);
+  assert.equal((await save({ ...otherDevice.item, weakness: 'stale' })).status, 409);
+  assert.equal((await call('other')).items.length, 0);
+  const undone = await save({ ...checked.item, done: false });
+  assert.equal(undone.item.weakness, item.weakness);
+  assert.equal(progressSummary([undone.item]).noted, 1);
+  const cleared = await save({ ...undone.item, weakness: '' });
+  assert.equal(progressSummary([cleared.item]).noted, 0);
+});
+
+test('progress rejects unknown topics and invalid notes', async (t) => {
+  const { call } = sandbox(t);
+  for (const bad of [{ id: 'Other' }, { done: 1 }, { weakness: 'z'.repeat(1501) }, { weakness: null }]) {
+    const item = { id: 'Trees', done: false, weakness: '', ...bad };
+    assert.equal((await call('alex', '/items', { op: 'put', kind: 'progress', item })).status, 400);
+  }
+});
+test('moving guest progress retains both sets of notes and completed topics', () => {
+  const guest = { id: 'Tries', weakness: 'prefix counts', done: true };
+  const cloud = { id: 'Tries', weakness: 'deletion', done: false, version: 'v1' };
+  const merged = mergeProgress(cloud, guest);
+  assert.equal(merged.done, true);
+  assert.equal(merged.weakness, 'deletion\n\nprefix counts');
+  assert.deepEqual(mergeProgress(merged, guest), merged);
+  assert.equal(mergeProgress(cloud, { ...guest, weakness: 'tion' }).weakness, 'deletion\n\ntion');
 });
