@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Find upcoming coding contests across Codeforces, LeetCode, CodeChef and AtCoder. Save rounds, set calendar reminders and log practice."
+    />
+    <title>CodeTrack · Coding contest tracker</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" type="module"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#contests"
+          ><img src="/mark.svg" width="37" height="37" alt="" />CodeTrack</a
+        >
+        <nav aria-label="Main">
+          <a href="#contests" data-tab="contests"><i data-icon="trophy"></i>Contests</a>
+          <a href="#saved" data-tab="saved"
+            ><i data-icon="bookmark"></i>Saved<span id="saveCount"></span
+          ></a>
+          <a href="#practice" data-tab="practice"><i data-icon="chart"></i>Practice</a>
+        </nav>
+        <div class="prefs">
+          <button id="zone" aria-label="Set time zone">
+            <i data-icon="globe"></i><span id="zoneName">Local time</span><i data-icon="down"></i>
+          </button>
+          <button id="theme" class="iconbtn" aria-label="Toggle dark mode"></button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="hero" aria-label="Featured contest">
+        <div class="intro">Loading schedule…</div>
+      </section>
+      <section id="schedule">
+        <div class="headline">
+          <h1 id="heading">Upcoming contests</h1>
+          <div class="switch" aria-label="Schedule view">
+            <button id="listView"><i data-icon="list"></i>List</button>
+            <button id="calendarView"><i data-icon="calendar"></i>Calendar</button>
+          </div>
+        </div>
+        <div class="tools">
+          <div id="filters" aria-label="Filter by platform"></div>
+          <label class="search"
+            ><i data-icon="search"></i
+            ><input
+              aria-label="Search contests"
+              placeholder="Search contests..."
+              type="search"
+              maxlength="100"
+              id="search"
+            /><kbd>/</kbd></label
+          >
+        </div>
+        <div id="results" class="panel"></div>
+        <div class="sourcebar">
+          <button id="sync">
+            <i data-icon="refresh"></i><span id="status">Checking sources…</span>
+          </button>
+          <button id="export"><i data-icon="download"></i>Export calendar</button>
+        </div>
+      </section>
+      <section id="practice" hidden></section>
+    </main>
+    <footer class="wrap">
+      <span>CodeTrack</span
+      ><a href="https://github.com/riki-creating/codetrack" target="_blank" rel="noopener noreferrer"
+        ><i data-icon="github"></i>GitHub</a
+      >
+    </footer>
+    <dialog id="dialog"><div id="modal"></div></dialog>
+    <div role="status" id="toast" hidden></div>
+  </body>
+</html>
