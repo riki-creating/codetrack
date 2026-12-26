@@ -1,0 +1,133 @@
+{
+  "contests" : [ {
+    "id" : "LeetCode:weekly-contest-534",
+    "platform" : "LeetCode",
+    "title" : "Weekly Contest 534",
+    "start" : 1798338600000,
+    "end" : 1798344000000,
+    "url" : "https://leetcode.com/contest/weekly-contest-534"
+  }, {
+    "id" : "AtCoder:agc081",
+    "platform" : "AtCoder",
+    "title" : "AtCoder Grand Contest 081",
+    "start" : 1798372800000,
+    "end" : 1798383600000,
+    "url" : "https://atcoder.jp/contests/agc081"
+  }, {
+    "id" : "CodeChef:DSAMONDAY035",
+    "platform" : "CodeChef",
+    "title" : "Monday Munch - DSA Challenge 035 (Rated)",
+    "start" : 1798464600000,
+    "end" : 1798475400000,
+    "url" : "https://www.codechef.com/DSAMONDAY035"
+  }, {
+    "id" : "Codeforces:2301",
+    "platform" : "Codeforces",
+    "title" : "Good Bye 2026",
+    "start" : 1798554900000,
+    "end" : 1798565700000,
+    "url" : "https://codeforces.com/contest/2301"
+  }, {
+    "id" : "CodeChef:START271",
+    "platform" : "CodeChef",
+    "title" : "Starters 271",
+    "start" : 1798641000000,
+    "end" : 1798648200000,
+    "url" : "https://www.codechef.com/START271"
+  }, {
+    "id" : "AtCoder:abc491",
+    "platform" : "AtCoder",
+    "title" : "AtCoder Beginner Contest 491 (Promotion of Engineer Guild Fes)",
+    "start" : 1798891200000,
+    "end" : 1798897200000,
+    "url" : "https://atcoder.jp/contests/abc491"
+  }, {
+    "id" : "LeetCode:biweekly-contest-199",
+    "platform" : "LeetCode",
+    "title" : "Biweekly Contest 199",
+    "start" : 1798900200000,
+    "end" : 1798905600000,
+    "url" : "https://leetcode.com/contest/biweekly-contest-199"
+  }, {
+    "id" : "Codeforces:2306",
+    "platform" : "Codeforces",
+    "title" : "Hello 2027",
+    "start" : 1799159700000,
+    "end" : 1799170500000,
+    "url" : "https://codeforces.com/contest/2306"
+  }, {
+    "id" : "CodeChef:START272",
+    "platform" : "CodeChef",
+    "title" : "Starters 272",
+    "start" : 1799245800000,
+    "end" : 1799253000000,
+    "url" : "https://www.codechef.com/START272"
+  }, {
+    "id" : "Codeforces:2307",
+    "platform" : "Codeforces",
+    "title" : "Codeforces Round (Div. 2)",
+    "start" : 1799332500000,
+    "end" : 1799339700000,
+    "url" : "https://codeforces.com/contest/2307"
+  }, {
+    "id" : "AtCoder:abc492",
+    "platform" : "AtCoder",
+    "title" : "AtCoder Beginner Contest 492 (Promotion of Engineer Guild Fes)",
+    "start" : 1799496000000,
+    "end" : 1799502000000,
+    "url" : "https://atcoder.jp/contests/abc492"
+  }, {
+    "id" : "AtCoder:arc235",
+    "platform" : "AtCoder",
+    "title" : "ALGO ARTIS Programming Contest 2027 January（AtCoder Regular Contest-- 235）",
+    "start" : 1799582400000,
+    "end" : 1799589600000,
+    "url" : "https://atcoder.jp/contests/arc235"
+  }, {
+    "id" : "AtCoder:aalc002",
+    "platform" : "AtCoder",
+    "title" : "AAL Contest 002: Interactive 24",
+    "start" : 1799640000000,
+    "end" : 1799661600000,
+    "url" : "https://atcoder.jp/contests/aalc002"
+  }, {
+    "id" : "AtCoder:agc082",
+    "platform" : "AtCoder",
+    "title" : "AtCoder Grand Contest 082",
+    "start" : 1800187200000,
+    "end" : 1800198000000,
+    "url" : "https://atcoder.jp/contests/agc082"
+  }, {
+    "id" : "AtCoder:agc083",
+    "platform" : "AtCoder",
+    "title" : "AtCoder Grand Contest 083",
+    "start" : 1800792000000,
+    "end" : 1800802800000,
+    "url" : "https://atcoder.jp/contests/agc083"
+  }, {
+    "id" : "AtCoder:masters2027-qual",
+    "platform" : "AtCoder",
+    "title" : "The 4th Masters Championship-qual-",
+    "start" : 1803787200000,
+    "end" : 1803808800000,
+    "url" : "https://atcoder.jp/contests/masters2027-qual"
+  } ],
+  "sources" : {
+    "AtCoder" : {
+      "updated" : 1798306454545,
+      "stale" : false
+    },
+    "CodeChef" : {
+      "updated" : 1798306454548,
+      "stale" : false
+    },
+    "Codeforces" : {
+      "updated" : 1798306454548,
+      "stale" : false
+    },
+    "LeetCode" : {
+      "updated" : 1798306454548,
+      "stale" : false
+    }
+  }
+}
