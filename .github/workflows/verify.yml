@@ -1,0 +1,25 @@
+name: Verify CodeTrack
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run Spring MVC and feed tests
+        run: mvn -B --no-transfer-progress clean verify
+      - name: Check dashboard JavaScript
+        run: node --check src/main/resources/static/app.js
