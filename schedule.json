@@ -1,12 +1,5 @@
 {
   "contests" : [ {
-    "id" : "LeetCode:weekly-contest-534",
-    "platform" : "LeetCode",
-    "title" : "Weekly Contest 534",
-    "start" : 1798338600000,
-    "end" : 1798344000000,
-    "url" : "https://leetcode.com/contest/weekly-contest-534"
-  }, {
     "id" : "AtCoder:agc081",
     "platform" : "AtCoder",
     "title" : "AtCoder Grand Contest 081",
@@ -48,6 +41,13 @@
     "start" : 1798900200000,
     "end" : 1798905600000,
     "url" : "https://leetcode.com/contest/biweekly-contest-199"
+  }, {
+    "id" : "LeetCode:weekly-contest-535",
+    "platform" : "LeetCode",
+    "title" : "Weekly Contest 535",
+    "start" : 1798943400000,
+    "end" : 1798948800000,
+    "url" : "https://leetcode.com/contest/weekly-contest-535"
   }, {
     "id" : "Codeforces:2306",
     "platform" : "Codeforces",
@@ -113,20 +113,20 @@
     "url" : "https://atcoder.jp/contests/masters2027-qual"
   } ],
   "sources" : {
+    "CodeChef" : {
+      "updated" : 1798355665896,
+      "stale" : false
+    },
     "AtCoder" : {
-      "updated" : 1798334328438,
+      "updated" : 1798355665895,
       "stale" : false
     },
     "LeetCode" : {
-      "updated" : 1798334328445,
+      "updated" : 1798355665896,
       "stale" : false
     },
     "Codeforces" : {
-      "updated" : 1798334328444,
-      "stale" : false
-    },
-    "CodeChef" : {
-      "updated" : 1798334328440,
+      "updated" : 1798355665896,
       "stale" : false
     }
   }
