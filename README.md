@@ -1,8 +1,8 @@
 # CodeTrack
 
-Plan your next contest, track your progress across 20 topics and keep a notebook of problems to revisit.
+CodeTrack is a Java 21 and Spring Boot project that brings four coding contest calendars together. Bookmark rounds, track 20 topics and keep a revision notebook.
 
-[Open the live dashboard](https://codetrack-riki.growninlet2048.chatgpt.site) · [Java schedule feed](https://github.com/riki-creating/codetrack/blob/contest-feed/schedule.json) · [Builds and tests](https://github.com/riki-creating/codetrack/actions)
+[Live demo](https://riki-creating.github.io/codetrack/) · [Java schedule feed](https://github.com/riki-creating/codetrack/blob/contest-feed/schedule.json) · [Builds and tests](https://github.com/riki-creating/codetrack/actions)
 
 ## What you can do
 
@@ -11,19 +11,16 @@ Plan your next contest, track your progress across 20 topics and keep a notebook
 - See the next round count down in your time zone. The initial setting is India Standard Time.
 - Bookmark contests and open their official registration pages.
 - Download one event or a filtered calendar as an iCalendar file with an optional alert.
-- Track [topic progress](https://codetrack-riki.growninlet2048.chatgpt.site/#progress) with a 20-topic checklist. Each tick adds five percentage points. Record a weakness for each topic and filter by completion or notes. Use the notebook icon to open that topic in Revision.
-- Build a [revision notebook](https://codetrack-riki.growninlet2048.chatgpt.site/#revision) with 20 competitive programming topics, direct problem links, searchable notes, platform filters and review status.
-- Sign in with ChatGPT on the hosted dashboard to sync your bookmarks, topic progress, weakness notes and revision notebook.
+- Track [topic progress](https://riki-creating.github.io/codetrack/#progress) with a 20-topic checklist. Each tick adds five percentage points. Record a weakness for each topic and filter by completion or notes. Use the notebook icon to open that topic in Revision.
+- Build a [revision notebook](https://riki-creating.github.io/codetrack/#revision) with 20 competitive programming topics, direct problem links, searchable notes, platform filters and review status.
 
-## Accounts and sync
+## Where your data lives
 
-The public site works for guests. Guest entries stay on the current browser. After signing in, choose **Move to account** to transfer guest entries from that device. The app clears their local copies after a successful transfer. Only do this with your own data. Theme and time zone remain device preferences.
+The GitHub Pages demo stores bookmarks, progress and revision notes in this browser. Clearing site data removes them. You can use the demo without an account.
 
-Progress and Revision use the same topic names and learning order. Unticking a topic keeps its weakness note. The previous practice log is preserved separately and does not affect completion.
+A separate deployment supports sign-in and cross-device sync. **Move to account** imports guest entries saved on that same site. **My account → Sync now** refreshes the current device. Version checks keep a stale edit from overwriting a newer note.
 
-Signed-in edits are saved individually. Open tabs refresh their account data on focus and periodically while visible. Use **My account → Sync now** to request a fresh copy. Conflicting edits to the same entry are rejected. Copy any unsaved note before reloading a conflicting entry.
-
-The deployed Worker uses the hosting gateway's ChatGPT identity and a private Cloudflare D1 binding named `DB`. The schema is in [drizzle](drizzle/). The gateway must authenticate requests and strip incoming identity headers. Never expose the Worker behind a proxy that trusts user-supplied identity headers. The standalone Spring Boot server and local preview support guest mode. They do not provide the hosting gateway or cloud sync.
+For account sync, the Worker needs a trusted identity gateway and a private Cloudflare D1 binding named `DB`. Apply the [SQL migrations](drizzle/) in order. The gateway must strip client-supplied identity headers and attach the verified user ID and email. The deployment supplies its own `config/hosting.json` with the gateway's relative `signIn` and `signOut` paths and an optional `manifestDirectory`. The default build runs locally without a gateway.
 
 ## Contest reminders
 
@@ -31,7 +28,7 @@ Import the downloaded `.ics` file into your calendar and enable notifications th
 
 ### Email delivery setup
 
-The hosted site offers one-time email alerts when its operator connects a verified Resend sender. Until then, it keeps calendar reminders available and makes no outbound email requests.
+The account-enabled deployment supports one-time email alerts with a verified Resend sender. Until then, it keeps calendar reminders available and makes no outbound email requests.
 
 1. [Verify a sending domain](https://resend.com/domains) you control. Add the DNS records shown by Resend and wait for verification.
 2. Create a sending key restricted to the verified domain. Configure the production site with the secret `RESEND_API_KEY` and a `REMINDER_FROM` address on that domain. Keep both settings out of the public source. Redeploy to apply the environment change.
@@ -74,9 +71,9 @@ Both filters work together. The response has a `contests` array and a `sources` 
 
 **Spring Boot service.** The web server serves the dashboard and REST endpoints together. A scheduled job refreshes every 15 minutes using one Java virtual thread per platform. Jackson parses JSON, jsoup reads AtCoder's contest table, and each adapter normalizes start times and durations. The service merges rounds by platform and ID, drops expired events, and publishes one immutable snapshot for readers. A failed provider keeps its previous data and reports it as stale.
 
-**Public deployment.** A GitHub Actions job runs the Java exporter every six hours and writes only public schedule data to the `contest-feed` branch. The live site runs a JavaScript Worker that serves the same UI and API contract. It uses the Java feed, refreshes older records directly from providers on demand, and falls back to the last available snapshot on failure. The Spring Boot server runs separately when you launch the JAR or Docker image.
+**Schedule delivery.** A GitHub Actions job runs the Java exporter every six hours and writes only public schedule data to the `contest-feed` branch. GitHub Pages serves the files from `src/main/resources/static` on the `gh-pages` branch. The demo reads the Java feed directly and falls back to a bundled schedule. The separate account-enabled site runs a JavaScript Worker that serves the same UI and API contract. It uses the Java feed, refreshes older records directly from providers on demand, and falls back to the last available snapshot on failure. The Spring Boot server runs separately when you launch the JAR or Docker image.
 
-**Limits.** Availability depends on each provider's public endpoints. Check the official contest page before participating. Clearing site data erases guest entries. The site does not collect programming platform passwords or problem submissions.
+**Limits.** Availability depends on each provider's public endpoints. Check the official contest page before participating. The site does not collect programming platform passwords or problem submissions.
 
 ## Testing
 

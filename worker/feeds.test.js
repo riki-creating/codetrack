@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from './index.js';
+import { readFileSync, existsSync } from 'node:fs';
+import { parseSchedule } from '../src/main/resources/static/model.js';
 
 test('Codeforces retains future rounds and drops finished rounds', () => {
   const rows = parse(
@@ -47,4 +49,37 @@ test('bad payloads signal an outage', () => {
   assert.throws(() => parse('AtCoder', '<html>unavailable</html>'));
   assert.throws(() => parse('Codeforces', '{"status":"FAILED"}'));
   assert.throws(() => parse('LeetCode', '{"errors":[]}'));
+});
+
+test('the demo reads the Java schedule and restores official contest links', () => {
+  const schedule = JSON.parse(readFileSync('src/main/resources/static/schedule.json', 'utf8'));
+  const entry = schedule.contests[0];
+  const expected = entry.url;
+  entry.url = 'https://invalid.example';
+  schedule.contests.push({ ...entry, id: 'unknown:104' });
+  const result = parseSchedule(schedule);
+  assert.equal(result.contests.length, schedule.contests.length - 1);
+  assert.equal(result.contests[0].url, expected);
+  assert.throws(() => parseSchedule({ contests: [entry], sources: {} }));
+});
+test('dashboard assets resolve below the project URL', () => {
+  const base = 'src/main/resources/static/';
+  const page = new URL('https://example.org/codetrack/');
+  for (const file of [
+    'index.html',
+    'style.css',
+    'progress.css',
+    'revision.css',
+    'app.js',
+    'progress.js',
+  ]) {
+    const source = readFileSync(base + file, 'utf8');
+    for (const [, ref] of source.matchAll(
+      /(?:href=|src=|url\(|from )["']([^"']+\.(?:svg|js|css|woff2|webp))["']/g,
+    )) {
+      const url = new URL(ref, page);
+      assert.ok(url.href.startsWith(page.href), ref);
+      assert.ok(existsSync(base + url.href.slice(page.href.length)), ref);
+    }
+  }
 });

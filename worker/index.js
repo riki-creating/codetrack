@@ -1,35 +1,13 @@
+import { contest, parseSchedule, javaFeedUrl } from '../src/main/resources/static/model.js';
 import { accountRoute } from './account.js';
 // The edge deployment serves the same assets and JSON contract as Spring Boot.
 // This copy of the feed adapters also lets it refresh when a Java snapshot is stale.
-const host = {
-  Codeforces: 'https://codeforces.com/contest/',
-  LeetCode: 'https://leetcode.com/contest/',
-  CodeChef: 'https://www.codechef.com/',
-  AtCoder: 'https://atcoder.jp/contests/',
-};
 const feeds = {
   Codeforces: 'https://codeforces.com/api/contest.list?gym=false',
   LeetCode: 'https://leetcode.com/graphql',
   CodeChef: 'https://www.codechef.com/api/list/contests/all',
   AtCoder: 'https://atcoder.jp/contests/?lang=en',
 };
-function contest(platform, slug, title, start, end) {
-  if (
-    !slug ||
-    !/^[a-zA-Z0-9_-]{1,120}$/.test(slug) ||
-    !title?.trim() ||
-    !(start > 0 && end > start && Number.isSafeInteger(end))
-  )
-    return null;
-  return {
-    id: platform + ':' + slug,
-    platform,
-    title: title.trim(),
-    start,
-    end,
-    url: host[platform] + slug,
-  };
-}
 function atCoder(html) {
   const tables = html.split(/<div\s+id=["']contest-table-(?:active|upcoming)["']/i).slice(1);
   if (!tables.length) throw Error('No table');
@@ -122,20 +100,10 @@ async function load(platform) {
 }
 // A scheduled Java job maintains a provider-by-provider recovery point.
 async function javaFeed() {
-  const url = 'https://raw.githubusercontent.com/riki-creating/codetrack/contest-feed/schedule.json';
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(3200) });
+    const response = await fetch(javaFeedUrl, { signal: AbortSignal.timeout(3200) });
     if (!response.ok) return null;
-    const snapshot = await response.json();
-    if (!snapshot.sources || !Array.isArray(snapshot.contests)) return null;
-    // Rebuild links from known platform paths. Ignore links in the downloaded JSON.
-    snapshot.contests = snapshot.contests
-      .map((c) => {
-        const [p, slug] = c.id.split(':');
-        return Object.hasOwn(host, p) ? contest(p, slug, c.title, c.start, c.end) : null;
-      })
-      .filter(Boolean);
-    return snapshot;
+    return parseSchedule(await response.json());
   } catch {
     return null;
   }
