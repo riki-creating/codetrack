@@ -1,8 +1,6 @@
-const firebaseConfig = {
-  apiKey: "AIzaSyDybrAj-jhgz_5YIG2NN-aFWHcBw1An9Is",
-  authDomain: "codetrack-ad73f.firebaseapp.com",
-  projectId: "codetrack-ad73f",
-  storageBucket: "codetrack-ad73f.firebasestorage.app",
-  messagingSenderId: "965256559139",
-  appId: "1:965256559139:web:5dababbd3139c0ac8c4f96"
-};
+{
+  "apiKey": "AIzaSyDybrAj-jhgz_5YIG2NN-aFWHcBw1An9Is",
+  "authDomain": "codetrack-ad73f.firebaseapp.com",
+  "projectId": "codetrack-ad73f",
+  "appId": "1:965256559139:web:5dababbd3139c0ac8c4f96"
+}
