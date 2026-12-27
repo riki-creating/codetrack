@@ -374,7 +374,7 @@ function reminders(rows) {
     <div class="actions"><button class="btn primary">${icon('download')}Download .ics</button></div></form>`,
   );
   const form = $('#alarm');
-  if (rows.length === 1 && !localMode) emailControls(c, form);
+  if (rows.length === 1 && !localMode && !pagesDemo) emailControls(c, form);
   const valid = [...form.lead.options].filter(
     (o) => o.value !== 'none' && Number(o.value) * 60000 < c.start - Date.now(),
   );
@@ -441,6 +441,26 @@ document.addEventListener('click', async (e) => {
       $('#qPlatform').value = '';
       $('#qStatus').value = '';
       return renderRevision();
+    case 'google-choices':
+      return showGoogleLogin();
+    case 'google-login':
+      b.disabled = true;
+      try {
+        await googleSync.login();
+      } catch (error) {
+        feedback(googleFailure(error));
+      } finally {
+        b.disabled = false;
+      }
+      return;
+    case 'google-logout':
+      if (activeWrite) return feedback('Wait for the current save to finish, then sign out.');
+      try {
+        await googleSync.logout();
+      } catch {
+        feedback('Could not sign out. Please try again.');
+      }
+      return;
     case 'profile':
       return profile();
     case 'import':
@@ -589,7 +609,73 @@ let account = null,
   accountFailed = false;
 let localMode =
   pagesDemo || !signIn || !signOut || ['localhost', '127.0.0.1'].includes(location.hostname);
-let checkingAccount = !localMode;
+let checkingAccount = !localMode || pagesDemo;
+let googleSync,
+  googleFailure,
+  googleLoading = false;
+function showGoogleLogin() {
+  modal(
+    'Sign in to CodeTrack',
+    `<div class="googleIntro">
+    <p>Sync saved contests, progress and revision notes across devices. Your account uses your Google email.</p>
+    <button class="googleLogin" type="button" data-action="google-login">
+      <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
+        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.37 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.35 7.09-17.65z"/>
+        <path fill="#FBBC05" d="M10.53 28.59a14.78 14.78 0 0 1 0-9.18l-7.98-6.19A23.95 23.95 0 0 0 0 24c0 3.87.92 7.53 2.56 10.78l7.97-6.19z"/>
+        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.91 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48z"/>
+      </svg>Continue with Google
+    </button>
+    <p class="sub">You choose whether to move existing entries from this browser. Sign out on shared devices.</p>
+    <button class="guestLink" data-action="close">Continue as guest</button>
+  </div>`,
+  );
+}
+
+async function startGoogle() {
+  if (googleLoading) return;
+  googleLoading = true;
+  try {
+    const res = await fetch('./firebase-config.json', {
+      cache: 'no-cache',
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) throw Error();
+    const config = await res.json();
+    if (!config.projectId || !config.authDomain || !config.apiKey || !config.appId) {
+      checkingAccount = false;
+      localMode = true;
+      accountFailed = false;
+      accountControls();
+      render();
+      return;
+    }
+    const { connectGoogle, loginFailure } = await import('./google-sync.js');
+    googleFailure = loginFailure;
+    googleSync = await connectGoogle(config, receiveGoogle);
+    localMode = false;
+    accountControls();
+  } catch {
+    checkingAccount = false;
+    accountFailed = true;
+    accountControls();
+    render();
+  } finally {
+    googleLoading = false;
+  }
+}
+function receiveGoogle(update) {
+  localMode = false;
+  if (update.failed) {
+    checkingAccount = false;
+    accountFailed = true;
+  } else {
+    applyAccount(update);
+    checkingAccount = !!update.loading;
+  }
+  accountControls();
+  render();
+}
 function guestItems() {
   return {
     saved: Object.values(read('saved', {})),
@@ -617,21 +703,66 @@ function accountControls() {
     notice = $('#accessNotice');
   if (account) {
     bar.innerHTML = `<button data-action="profile" class="avatar" title="My account" aria-label="My account">${esc(account.email[0].toUpperCase())}</button>`;
+  } else if (googleSync) {
+    bar.innerHTML = `<button class="btn signin" data-action="google-choices" title="Sign in with Google">${icon('user')}Sign in</button>`;
   } else {
     bar.innerHTML = localMode
       ? '<span class="localLabel" title="Bookmarks, progress and revision notes stay in this browser">Local only</span>'
       : login();
   }
   const n = account ? Object.values(guestItems()).reduce((a, items) => a + items.length, 0) : 0;
-  notice.hidden = !(accountFailed || n);
+  notice.hidden = !(accountFailed || (n && !checkingAccount));
   if (accountFailed) {
     notice.innerHTML = `<span>${account ? 'Sync paused. Your last synced entries are still visible.' : 'Could not check sign-in. Changes will stay on this device.'}</span><button data-action="retry-account">Retry</button>`;
-  } else if (n) {
+  } else if (n && !checkingAccount) {
     notice.innerHTML = `<span>${n} guest ${n === 1 ? 'entry is' : 'entries are'} stored on this device.</span><button data-action="profile">Move to account</button>`;
   } else notice.replaceChildren();
 }
+function applyAccount(result) {
+  const changed = (account?.owner || '') !== (result.account?.owner || '');
+  if (changed) {
+    $('#dialog').close();
+    $('#modal').replaceChildren();
+    $('#qSearch').value = '';
+    selectedTopic = '';
+    $('#results').replaceChildren();
+    $('#questionList').replaceChildren();
+    $('#qSummary').replaceChildren();
+    $('#topicList').replaceChildren();
+    $('#qStatus').value = '';
+    $('#qPlatform').value = '';
+  }
+  account = result.account;
+  emailReady = !!result.emailReady;
+  accountFailed = false;
+  if (account) {
+    const items = (kind) =>
+      result.items
+        .filter((row) => row.kind === kind)
+        .map((row) => row.item)
+        .sort((a, b) => b.date - a.date);
+    saved = Object.fromEntries(items('saved').map((c) => [c.id, c]));
+    progress = items('progress');
+    questions = items('questions');
+    alerts = result.alerts || [];
+    updateSavedTimes();
+  } else loadGuest();
+  if (changed) tracker.reset();
+}
 async function refreshAccount(manual = false) {
-  if (localMode || activeWrite) return;
+  if (activeWrite) return;
+  if (pagesDemo) {
+    if (!googleSync) {
+      if (!manual && !checkingAccount) return;
+      return startGoogle();
+    }
+    if (manual || accountFailed) {
+      if (manual) $('#dialog').close();
+      googleSync.retry();
+    }
+    return;
+  }
+  if (localMode) return;
   const ticket = ++sequence;
   try {
     const response = await fetch('/api/account', {
@@ -649,31 +780,7 @@ async function refreshAccount(manual = false) {
     if (!response.ok) throw Error();
     const result = await response.json();
     if (ticket !== sequence) return;
-    const changed = (account?.owner || '') !== (result.account?.owner || '');
-    if (changed) {
-      $('#dialog').close();
-      $('#modal').replaceChildren();
-      $('#qSearch').value = '';
-      selectedTopic = '';
-      $('#qStatus').value = '';
-      $('#qPlatform').value = '';
-    }
-    account = result.account;
-    emailReady = result.emailReady;
-    accountFailed = false;
-    if (account) {
-      const items = (kind) =>
-        result.items
-          .filter((row) => row.kind === kind)
-          .map((row) => row.item)
-          .sort((a, b) => b.date - a.date);
-      saved = Object.fromEntries(items('saved').map((c) => [c.id, c]));
-      progress = items('progress');
-      questions = items('questions');
-      alerts = result.alerts;
-      updateSavedTimes();
-    } else loadGuest();
-    if (changed) tracker.reset();
+    applyAccount(result);
     if (manual) {
       $('#dialog').close();
       toast(account ? 'Account synced' : 'Browsing as a guest');
@@ -695,10 +802,14 @@ function profile() {
     `<div class="profile-id">${icon('user')}${esc(account.email)}</div>
     <p>Bookmarks, topic progress, weakness notes and revision questions sync across devices when you sign in with this account.</p>
     ${count ? `<div class="import-box"><b>On this device</b><p>${local.saved.length} saved contests · ${local.progress.length} topic updates · ${local.questions.length} questions</p><p>Move these guest entries into this account and remove their local copies. Only do this on your own device.</p><button class="btn" data-action="import">Move to account</button></div>` : ''}
-    <h3 class="account-label">Email reminders</h3>
+    ${
+      googleSync
+        ? ''
+        : `<h3 class="account-label">Email reminders</h3>
     <p>${emailReady ? 'Select the bell beside a contest to schedule an email.' : 'Delivery is waiting for a verified sender. Calendar reminders are available now.'}</p>
-    ${alerts.map((a) => `<div class="alert-row"><span>${esc(data.contests.find((c) => c.id === a.contest_id)?.title || a.contest_id)}<span class="sub">${day(a.remind_at)} · ${hour(a.remind_at)}</span></span><button class="btn" data-cancel="${esc(a.contest_id)}">Cancel</button></div>`).join('')}
-    <div class="actions"><button class="btn" data-action="retry-account">${icon('refresh')}Sync now</button><a target="_top" href="${esc(signOut)}?return_to=%2F" class="btn">Sign out</a></div>`,
+    ${alerts.map((a) => `<div class="alert-row"><span>${esc(data.contests.find((c) => c.id === a.contest_id)?.title || a.contest_id)}<span class="sub">${day(a.remind_at)} · ${hour(a.remind_at)}</span></span><button class="btn" data-cancel="${esc(a.contest_id)}">Cancel</button></div>`).join('')}`
+    }
+    <div class="actions"><button class="btn" data-action="retry-account">${icon('refresh')}Sync now</button>${googleSync ? '<button class="btn" data-action="google-logout">Sign out</button>' : `<a target="_top" href="${esc(signOut)}?return_to=%2F" class="btn">Sign out</a>`}</div>`,
   );
   document
     .querySelectorAll('[data-cancel]')
@@ -716,7 +827,14 @@ function feedback(msg) {
   p.textContent = msg;
   p.scrollIntoView({ block: 'nearest' });
 }
-async function accountPost(endpoint, payload) {
+async function accountPost(endpoint, payload, owner = account?.owner) {
+  if (!owner || account?.owner !== owner)
+    throw Object.assign(Error('Account changed. Try again.'), { status: 401 });
+  if (pagesDemo) {
+    if (endpoint !== 'items' || !googleSync || checkingAccount || accountFailed)
+      throw Object.assign(Error('Sync is paused. Reconnect and try again.'), { status: 503 });
+    return googleSync.write(owner, payload);
+  }
   const r = await fetch('/api/account/' + endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-CodeTrack': '1' },
@@ -779,15 +897,20 @@ async function persist(kind, item, remove = false) {
     feedback(
       err.status ? err.message : 'Could not confirm this change. Check your connection and retry.',
     );
-    if ([401, 403, 409].includes(err.status)) setTimeout(() => refreshAccount(), 5);
+    if ([401, 403, 409].includes(err.status)) {
+      if (googleSync) googleSync.retry();
+      else setTimeout(() => refreshAccount(), 5);
+    }
     return false;
   } finally {
     activeWrite = false;
   }
 }
 async function moveGuestData() {
-  if (!account || activeWrite) return;
+  if (!account || activeWrite || checkingAccount || accountFailed) return;
+  const owner = account.owner;
   const local = guestItems();
+  const post = (payload) => accountPost('items', payload, owner);
   activeWrite = true;
   sequence++;
   const btn = $('[data-action=import]');
@@ -800,15 +923,22 @@ async function moveGuestData() {
           const cloud = progress.find((p) => p.id === guest.id);
           const merged = mergeProgress(cloud, guest);
           if (cloud?.done === merged.done && cloud?.weakness === merged.weakness) continue;
-          await accountPost('items', { kind, op: 'put', item: merged, version: cloud?.version });
+          await post({ kind, op: 'put', item: merged, version: cloud?.version });
         }
         continue;
       }
       const known = new Set((kind === 'saved' ? Object.values(saved) : questions).map((r) => r.id));
       for (const item of rows) {
-        if (!known.has(item.id)) await accountPost('items', { kind, op: 'put', item });
+        if (!known.has(item.id)) await post({ kind, op: 'put', item });
+        else if (kind === 'questions') {
+          const same = questions.find((q) => q.id === item.id);
+          if (!same || ['title', 'notes', 'topic', 'url', 'reviewed'].some((k) => same[k] !== item[k]))
+            throw Error('Question changed');
+        }
       }
     }
+    if (account?.owner !== owner || JSON.stringify(local) !== JSON.stringify(guestItems()))
+      throw Error('Entries changed');
     for (const key of Object.keys(local)) localStorage.removeItem('ct:' + key);
     $('#dialog').close();
     toast('Guest entries moved to your account');
@@ -1043,7 +1173,8 @@ loadGuest();
 route();
 refreshAccount();
 setInterval(() => {
-  if (!document.hidden && !$('#dialog').open && (account || accountFailed)) refreshAccount();
+  if (!pagesDemo && !document.hidden && !$('#dialog').open && (account || accountFailed))
+    refreshAccount();
 }, 30000);
 if (!data.contests.length) {
   fetch('./schedule.json')

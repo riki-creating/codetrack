@@ -569,3 +569,44 @@ dialog textarea {
     flex-wrap: wrap;
   }
 }
+
+.googleIntro {
+  display: grid;
+  gap: 16px;
+}
+.googleIntro p {
+  margin: 0;
+  line-height: 1.55;
+}
+.googleIntro .sub {
+  white-space: normal;
+  font-size: 0.875rem;
+}
+.googleLogin {
+  display: flex;
+  width: 100%;
+  background: #fff;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+  border-radius: 20px;
+  padding: 9px 12px;
+  font:
+    500 14px/20px Arial,
+    sans-serif;
+  gap: 10px;
+}
+.googleLogin svg {
+  flex-shrink: 0;
+}
+.googleLogin:hover {
+  background: #f5f8ff;
+}
+.guestLink {
+  color: var(--purple);
+  font-size: 0.9rem;
+  min-height: 34px;
+}
+.googleLogin:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
