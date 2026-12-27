@@ -1,12 +1,5 @@
 {
   "contests" : [ {
-    "id" : "AtCoder:agc081",
-    "platform" : "AtCoder",
-    "title" : "AtCoder Grand Contest 081",
-    "start" : 1798372800000,
-    "end" : 1798383600000,
-    "url" : "https://atcoder.jp/contests/agc081"
-  }, {
     "id" : "CodeChef:DSAMONDAY035",
     "platform" : "CodeChef",
     "title" : "Monday Munch - DSA Challenge 035 (Rated)",
@@ -121,19 +114,19 @@
   } ],
   "sources" : {
     "LeetCode" : {
-      "updated" : 1798376709003,
-      "stale" : false
-    },
-    "AtCoder" : {
-      "updated" : 1798376709002,
-      "stale" : false
-    },
-    "CodeChef" : {
-      "updated" : 1798376709003,
+      "updated" : 1798397876120,
       "stale" : false
     },
     "Codeforces" : {
-      "updated" : 1798376709003,
+      "updated" : 1798397876120,
+      "stale" : false
+    },
+    "CodeChef" : {
+      "updated" : 1798397876106,
+      "stale" : false
+    },
+    "AtCoder" : {
+      "updated" : 1798397876105,
       "stale" : false
     }
   }
