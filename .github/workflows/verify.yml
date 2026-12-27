@@ -29,6 +29,7 @@ jobs:
           node --check src/main/resources/static/app.js
           node --check src/main/resources/static/model.js
           node --check src/main/resources/static/progress.js
+          node --check src/main/resources/static/google-sync.js
       - name: Test the edge deployment
         run: |
           node --test worker/*.test.js

@@ -1,0 +1,51 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /codetrackUsers/{uid}/items/{key} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider == 'google.com';
+      }
+      function text(value, limit) {
+        return value is string && value.size() <= limit;
+      }
+      function topic(name) {
+        return name in [
+          'C++ STL', 'Searching & Sorting', 'Prefix Sums & Difference Arrays', 'Stacks, Queues & Deques',
+          'Bit Manipulation', 'Two Pointers', 'Sliding Window', 'Adv. Binary Search', 'Greedy',
+          'Ad-Hoc & Patterns', 'Number Theory', 'Combinatorics', 'Probability & Expectation',
+          'Recursion & Backtracking', 'Trees', 'Graphs', 'Dynamic Programming', 'Tries',
+          'Segment Trees', 'String Hashing'
+        ];
+      }
+      function bookmark(v) {
+        return v.keys().hasOnly(['id','title','platform','url','start','end'])
+          && v.platform in ['LeetCode','Codeforces','CodeChef','AtCoder']
+          && v.id.matches(v.platform + ':[a-zA-Z0-9_-]{1,120}')
+          && text(v.title,500) && v.title.size()>0 && text(v.url,2048)
+          && v.start is int && v.start>0 && v.end is int && v.end>v.start && v.end<=8640000000000000;
+      }
+      function progress(v) {
+        return v.keys().hasOnly(['id','done','weakness'])
+          && topic(v.id) && v.done is bool && text(v.weakness,1500);
+      }
+      function question(v) {
+        return v.keys().hasOnly(['id','title','url','platform','notes','date','topic','reviewed'])
+          && v.id.matches('[a-zA-Z0-9_-]{1,80}') && topic(v.topic) && v.reviewed is bool
+          && text(v.url,2048) && v.url.matches('https?://.+') && text(v.title,180) && v.title.size()>0
+          && text(v.platform,253) && text(v.notes,8000) && v.date is int && v.date>0 && v.date<=8640000000000000;
+      }
+      function valid(d) {
+        return d.keys().hasOnly(['kind','item','version']) && d.item is map
+          && d.version is string && d.version.size()==36 && key==d.kind+'_'+d.item.id
+          && ((d.kind=='progress' && progress(d.item))
+            || (d.kind=='saved' && bookmark(d.item))
+            || (d.kind=='questions' && question(d.item)));
+      }
+      allow read, delete: if owner();
+      allow create: if owner() && valid(request.resource.data);
+      allow update: if owner() && valid(request.resource.data)
+        && request.resource.data.version != resource.data.version;
+    }
+  }
+}

@@ -16,7 +16,24 @@ CodeTrack is a Java 21 and Spring Boot project that brings four coding contest c
 
 ## Where your data lives
 
-The GitHub Pages demo stores bookmarks, progress and revision notes in this browser. Clearing site data removes them. You can use the demo without an account.
+Guest mode stores bookmarks, topic progress, weakness notes and revision questions in the current browser. Clearing site data removes guest entries.
+
+On GitHub Pages, Google sign-in is available when the deployment has a Firebase web app configured. Choose **Sign in → Continue with Google** and use the same Google account on another device. Firestore sends changes as you make them. Use **Move to account** to import this browser’s guest entries. Imports keep both sets of topic notes and remove guest copies only after a successful transfer.
+
+### Configure Google sign-in for GitHub Pages
+
+1. Create a dedicated Firebase project on the Spark plan, register a web app and enable Google under Authentication. Authorize the Pages hostname, `riki-creating.github.io`, without a path.
+2. Create the default Cloud Firestore database in production mode. Publish [firestore.rules](firestore.rules) in that project before enabling the client. The rules restrict documents to their Google account owner.
+3. Set the web app’s public `apiKey`, `authDomain`, `projectId` and `appId` in [firebase-config.json](src/main/resources/static/firebase-config.json) and publish the same file to the root of `gh-pages`. Never put service account credentials or OAuth client secrets in this file. An empty object keeps the demo in guest mode.
+
+The [emulator test](scripts/test-firestore.mjs) checks Google account isolation, validation, two clients, live updates and conflicting edits. Run it locally with Java 25 and Node 24.
+
+```sh
+npm install --no-save --package-lock=false firebase@13.5.1 @firebase/rules-unit-testing@6 firebase-tools@16
+npx firebase emulators:exec --only firestore --project demo-codetrack "node scripts/test-firestore.mjs"
+```
+
+### Separate Worker deployment
 
 A separate deployment supports sign-in and cross-device sync. **Move to account** imports guest entries saved on that same site. **My account → Sync now** refreshes the current device. Version checks keep a stale edit from overwriting a newer note.
 
