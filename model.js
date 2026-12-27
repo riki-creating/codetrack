@@ -79,3 +79,55 @@ export function problemLink(input) {
     return null;
   }
 }
+
+export const javaFeedUrl =
+  'https://raw.githubusercontent.com/riki-creating/codetrack/contest-feed/schedule.json';
+const host = {
+  Codeforces: 'https://codeforces.com/contest/',
+  LeetCode: 'https://leetcode.com/contest/',
+  CodeChef: 'https://www.codechef.com/',
+  AtCoder: 'https://atcoder.jp/contests/',
+};
+export function contest(platform, slug, title, start, end) {
+  if (
+    !Object.hasOwn(host, platform) ||
+    !slug ||
+    !/^[a-zA-Z0-9_-]{1,120}$/.test(slug) ||
+    typeof title !== 'string' ||
+    !title.trim() ||
+    !Number.isSafeInteger(start) ||
+    !(start > 0 && end > start && Number.isSafeInteger(end))
+  )
+    return null;
+  return {
+    id: platform + ':' + slug,
+    platform,
+    title: title.trim(),
+    start,
+    end,
+    url: host[platform] + slug,
+  };
+}
+
+// Both the static demo and the server rebuild links from the contest ID.
+export function parseSchedule(snapshot) {
+  if (!snapshot?.sources || !Array.isArray(snapshot.contests)) throw Error('Invalid schedule');
+  const contests = [];
+  for (const row of snapshot.contests) {
+    if (typeof row?.id !== 'string') continue;
+    const [platform, slug, extra] = row.id.split(':');
+    if (extra !== undefined) continue;
+    const entry = contest(platform, slug, row.title, row.start, row.end);
+    if (entry) contests.push(entry);
+  }
+  if (snapshot.contests.length && !contests.length) throw Error('Invalid contest list');
+  const sources = {};
+  for (const platform of Object.keys(host)) {
+    const source = snapshot.sources[platform];
+    if (Number.isSafeInteger(source?.updated)) {
+      sources[platform] = { updated: source.updated, stale: !!source.stale };
+    }
+  }
+  if (!Object.keys(sources).length) throw Error('Missing schedule timestamps');
+  return { contests, sources };
+}

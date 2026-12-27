@@ -1,5 +1,7 @@
-import { revisionTopics, problemLink, mergeProgress } from './model.js';
+import { revisionTopics, problemLink, mergeProgress, parseSchedule, javaFeedUrl } from './model.js';
 import { createProgress } from './progress.js';
+const pagesDemo = location.hostname.endsWith('.github.io');
+const { signIn, signOut } = document.documentElement.dataset;
 const $ = (s) => document.querySelector(s);
 const paths = {
   notebook:
@@ -372,7 +374,7 @@ function reminders(rows) {
     <div class="actions"><button class="btn primary">${icon('download')}Download .ics</button></div></form>`,
   );
   const form = $('#alarm');
-  if (rows.length === 1) emailControls(c, form);
+  if (rows.length === 1 && !localMode) emailControls(c, form);
   const valid = [...form.lead.options].filter(
     (o) => o.value !== 'none' && Number(o.value) * 60000 < c.start - Date.now(),
   );
@@ -542,12 +544,13 @@ async function sync(manual = false) {
   $('#sync').disabled = true;
   $('#status').textContent = 'Checking sources…';
   try {
-    const response = await fetch('/api/contests', {
+    const response = await fetch(pagesDemo ? javaFeedUrl : '/api/contests', {
       cache: 'no-store',
       signal: AbortSignal.timeout(14000),
     });
     if (!response.ok) throw Error();
-    const fresh = await response.json();
+    const responseData = await response.json();
+    const fresh = pagesDemo ? parseSchedule(responseData) : responseData;
     if (!Array.isArray(fresh.contests) || !fresh.sources) throw Error();
     // Keep a newer locally cached provider if an edge instance only has an older snapshot.
     for (const p of platforms)
@@ -564,7 +567,7 @@ async function sync(manual = false) {
   } catch {
     if (!data.contests.length) {
       try {
-        data = await (await fetch('/schedule.json')).json();
+        data = await (await fetch('./schedule.json')).json();
       } catch {}
     }
     status(true);
@@ -584,7 +587,8 @@ let account = null,
   sequence = 0,
   selectedTopic = '',
   accountFailed = false;
-let localMode = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+let localMode =
+  pagesDemo || !signIn || !signOut || ['localhost', '127.0.0.1'].includes(location.hostname);
 let checkingAccount = !localMode;
 function guestItems() {
   return {
@@ -605,8 +609,8 @@ function updateSavedTimes() {
   if (!account && Object.keys(saved).length) store('saved', saved);
 }
 function login(label = 'Sign in') {
-  const path = '/signin-with-chatgpt?return_to=' + encodeURIComponent('/#' + tab);
-  return `<a class="btn signin" title="Sign in with ChatGPT" target="_top" href="${path}">${icon('user')}${esc(label)}</a>`;
+  const path = signIn + '?return_to=' + encodeURIComponent('/#' + tab);
+  return `<a class="btn signin" title="Sign in to sync across devices" target="_top" href="${esc(path)}">${icon('user')}${esc(label)}</a>`;
 }
 function accountControls() {
   const bar = $('#accountBar'),
@@ -614,7 +618,9 @@ function accountControls() {
   if (account) {
     bar.innerHTML = `<button data-action="profile" class="avatar" title="My account" aria-label="My account">${esc(account.email[0].toUpperCase())}</button>`;
   } else {
-    bar.innerHTML = localMode ? '<span class="localLabel">Local only</span>' : login();
+    bar.innerHTML = localMode
+      ? '<span class="localLabel" title="Bookmarks, progress and revision notes stay in this browser">Local only</span>'
+      : login();
   }
   const n = account ? Object.values(guestItems()).reduce((a, items) => a + items.length, 0) : 0;
   notice.hidden = !(accountFailed || n);
@@ -625,7 +631,7 @@ function accountControls() {
   } else notice.replaceChildren();
 }
 async function refreshAccount(manual = false) {
-  if (activeWrite) return;
+  if (localMode || activeWrite) return;
   const ticket = ++sequence;
   try {
     const response = await fetch('/api/account', {
@@ -692,7 +698,7 @@ function profile() {
     <h3 class="account-label">Email reminders</h3>
     <p>${emailReady ? 'Select the bell beside a contest to schedule an email.' : 'Delivery is waiting for a verified sender. Calendar reminders are available now.'}</p>
     ${alerts.map((a) => `<div class="alert-row"><span>${esc(data.contests.find((c) => c.id === a.contest_id)?.title || a.contest_id)}<span class="sub">${day(a.remind_at)} · ${hour(a.remind_at)}</span></span><button class="btn" data-cancel="${esc(a.contest_id)}">Cancel</button></div>`).join('')}
-    <div class="actions"><button class="btn" data-action="retry-account">${icon('refresh')}Sync now</button><a target="_top" href="/signout-with-chatgpt?return_to=%2F" class="btn">Sign out</a></div>`,
+    <div class="actions"><button class="btn" data-action="retry-account">${icon('refresh')}Sync now</button><a target="_top" href="${esc(signOut)}?return_to=%2F" class="btn">Sign out</a></div>`,
   );
   document
     .querySelectorAll('[data-cancel]')
@@ -1040,7 +1046,7 @@ setInterval(() => {
   if (!document.hidden && !$('#dialog').open && (account || accountFailed)) refreshAccount();
 }, 30000);
 if (!data.contests.length) {
-  fetch('/schedule.json')
+  fetch('./schedule.json')
     .then((r) => r.json())
     .then((seed) => {
       if (!Object.keys(data.sources).length) {

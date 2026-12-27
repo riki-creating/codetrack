@@ -19,7 +19,6 @@ export function createProgress({ icon, esc, notify, entries, state, save, openRe
       <label class="topicCheck">
         <input type="checkbox" aria-label="${esc(topic)}"/>
         <span class="checkVisual">${icon('check')}</span>
-        <span class="topicNumber">${String(i + 1).padStart(2, '0')}</span>
         <span class="topicName">${esc(topic)}</span>
       </label>
       <button type="button" class="weakness" aria-expanded="false" aria-controls="weak-${i}">
