@@ -1,12 +1,5 @@
 {
   "contests" : [ {
-    "id" : "CodeChef:DSAMONDAY035",
-    "platform" : "CodeChef",
-    "title" : "Monday Munch - DSA Challenge 035 (Rated)",
-    "start" : 1798464600000,
-    "end" : 1798475400000,
-    "url" : "https://www.codechef.com/DSAMONDAY035"
-  }, {
     "id" : "Codeforces:2301",
     "platform" : "Codeforces",
     "title" : "Good Bye 2026",
@@ -114,19 +107,19 @@
   } ],
   "sources" : {
     "LeetCode" : {
-      "updated" : 1798464175856,
+      "updated" : 1798484818535,
       "stale" : false
     },
     "Codeforces" : {
-      "updated" : 1798464175856,
+      "updated" : 1798484818534,
       "stale" : false
     },
     "CodeChef" : {
-      "updated" : 1798464175856,
+      "updated" : 1798484818431,
       "stale" : false
     },
     "AtCoder" : {
-      "updated" : 1798464175855,
+      "updated" : 1798484818430,
       "stale" : false
     }
   }
