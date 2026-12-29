@@ -1,12 +1,5 @@
 {
   "contests" : [ {
-    "id" : "Codeforces:2301",
-    "platform" : "Codeforces",
-    "title" : "Good Bye 2026",
-    "start" : 1798554900000,
-    "end" : 1798565700000,
-    "url" : "https://codeforces.com/contest/2301"
-  }, {
     "id" : "CodeChef:START271",
     "platform" : "CodeChef",
     "title" : "Starters 271",
@@ -51,7 +44,7 @@
   }, {
     "id" : "Codeforces:2307",
     "platform" : "Codeforces",
-    "title" : "Codeforces Round (Div. 2)",
+    "title" : "Codeforces Round 1145 (Div. 2)",
     "start" : 1799332500000,
     "end" : 1799339700000,
     "url" : "https://codeforces.com/contest/2307"
@@ -84,6 +77,13 @@
     "end" : 1799661600000,
     "url" : "https://atcoder.jp/contests/aalc002"
   }, {
+    "id" : "Codeforces:2308",
+    "platform" : "Codeforces",
+    "title" : "Educational Codeforces Round 198 (Rated for Div. 2)",
+    "start" : 1799764500000,
+    "end" : 1799771700000,
+    "url" : "https://codeforces.com/contest/2308"
+  }, {
     "id" : "AtCoder:agc082",
     "platform" : "AtCoder",
     "title" : "AtCoder Grand Contest 082",
@@ -107,19 +107,19 @@
   } ],
   "sources" : {
     "LeetCode" : {
-      "updated" : 1798550173005,
+      "updated" : 1798571459525,
       "stale" : false
     },
     "Codeforces" : {
-      "updated" : 1798550173005,
+      "updated" : 1798571459525,
       "stale" : false
     },
     "CodeChef" : {
-      "updated" : 1798550173005,
+      "updated" : 1798571459525,
       "stale" : false
     },
     "AtCoder" : {
-      "updated" : 1798550173004,
+      "updated" : 1798571459524,
       "stale" : false
     }
   }
