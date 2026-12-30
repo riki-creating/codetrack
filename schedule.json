@@ -1,12 +1,5 @@
 {
   "contests" : [ {
-    "id" : "CodeChef:START271",
-    "platform" : "CodeChef",
-    "title" : "Starters 271(Rated till 6 Star)",
-    "start" : 1798641000000,
-    "end" : 1798648200000,
-    "url" : "https://www.codechef.com/START271"
-  }, {
     "id" : "AtCoder:abc491",
     "platform" : "AtCoder",
     "title" : "AtCoder Beginner Contest 491 (Promotion of Engineer Guild Fes)",
@@ -106,20 +99,20 @@
     "url" : "https://atcoder.jp/contests/masters2027-qual"
   } ],
   "sources" : {
-    "LeetCode" : {
-      "updated" : 1798636416046,
-      "stale" : false
-    },
     "Codeforces" : {
-      "updated" : 1798636416046,
+      "updated" : 1798657650135,
       "stale" : false
     },
-    "CodeChef" : {
-      "updated" : 1798636416046,
+    "LeetCode" : {
+      "updated" : 1798657650135,
       "stale" : false
     },
     "AtCoder" : {
-      "updated" : 1798636416045,
+      "updated" : 1798657650134,
+      "stale" : false
+    },
+    "CodeChef" : {
+      "updated" : 1798657650135,
       "stale" : false
     }
   }
