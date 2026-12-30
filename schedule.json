@@ -2,7 +2,7 @@
   "contests" : [ {
     "id" : "CodeChef:START271",
     "platform" : "CodeChef",
-    "title" : "Starters 271",
+    "title" : "Starters 271(Rated till 6 Star)",
     "start" : 1798641000000,
     "end" : 1798648200000,
     "url" : "https://www.codechef.com/START271"
@@ -106,20 +106,20 @@
     "url" : "https://atcoder.jp/contests/masters2027-qual"
   } ],
   "sources" : {
-    "AtCoder" : {
-      "updated" : 1798593564846,
-      "stale" : false
-    },
-    "CodeChef" : {
-      "updated" : 1798593564847,
+    "LeetCode" : {
+      "updated" : 1798615572162,
       "stale" : false
     },
     "Codeforces" : {
-      "updated" : 1798593564847,
+      "updated" : 1798615572162,
       "stale" : false
     },
-    "LeetCode" : {
-      "updated" : 1798593564847,
+    "CodeChef" : {
+      "updated" : 1798615572162,
+      "stale" : false
+    },
+    "AtCoder" : {
+      "updated" : 1798615572162,
       "stale" : false
     }
   }
