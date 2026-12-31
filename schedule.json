@@ -99,20 +99,20 @@
     "url" : "https://atcoder.jp/contests/masters2027-qual"
   } ],
   "sources" : {
+    "AtCoder" : {
+      "updated" : 1798743584622,
+      "stale" : false
+    },
     "LeetCode" : {
-      "updated" : 1798722724722,
+      "updated" : 1798743584623,
       "stale" : false
     },
     "Codeforces" : {
-      "updated" : 1798722724722,
+      "updated" : 1798743584623,
       "stale" : false
     },
     "CodeChef" : {
-      "updated" : 1798722724721,
-      "stale" : false
-    },
-    "AtCoder" : {
-      "updated" : 1798722724720,
+      "updated" : 1798743584623,
       "stale" : false
     }
   }
