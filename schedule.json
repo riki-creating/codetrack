@@ -21,6 +21,13 @@
     "end" : 1798948800000,
     "url" : "https://leetcode.com/contest/weekly-contest-535"
   }, {
+    "id" : "CodeChef:DSAMONDAY036",
+    "platform" : "CodeChef",
+    "title" : "Monday Munch - DSA Challenge 036 (Rated)",
+    "start" : 1799069400000,
+    "end" : 1799080200000,
+    "url" : "https://www.codechef.com/DSAMONDAY036"
+  }, {
     "id" : "Codeforces:2306",
     "platform" : "Codeforces",
     "title" : "Hello 2027",
@@ -99,20 +106,20 @@
     "url" : "https://atcoder.jp/contests/masters2027-qual"
   } ],
   "sources" : {
-    "AtCoder" : {
-      "updated" : 1798830094298,
-      "stale" : false
-    },
-    "CodeChef" : {
-      "updated" : 1798830094301,
-      "stale" : false
-    },
     "Codeforces" : {
-      "updated" : 1798830094312,
+      "updated" : 1798852587132,
       "stale" : false
     },
     "LeetCode" : {
-      "updated" : 1798830094312,
+      "updated" : 1798852587132,
+      "stale" : false
+    },
+    "AtCoder" : {
+      "updated" : 1798852587132,
+      "stale" : false
+    },
+    "CodeChef" : {
+      "updated" : 1798852587132,
       "stale" : false
     }
   }
